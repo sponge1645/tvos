@@ -11,7 +11,7 @@ public final class SettingsActions {
         KEY_PICKER, ADVANCED_KEYS, OPEN_ACCESSIBILITY, CITY_PICKER, HOME_ADJUST, AIRPLAY, REMOTES, SHELF_EDITOR, DOWNLOAD,
         MENU_ADJUST, CHECK_UPDATE, AUTO_UPDATE, MENU_BUTTON,
         REGION_TOGGLE, VPN_PICKER, DATE_TOGGLE, WEATHER_TOGGLE, PREVIEW, CATEGORY_EDITOR,
-        BUTTON_EDITOR, HOME_CHOICE, TV_SETTINGS, RESET_CONFIRM, RESTART,
+        BUTTON_EDITOR, HOME_CHOICE, TV_SETTINGS, RESET_CONFIRM, RESTART, OPTIMIZE_ACTION, OPTIMIZE_SCREEN(OPTIMIZE),
         MEDIA_SCREEN(MEDIA), MOVIE_SERVICE_SCREEN(MOVIE_SERVICE), GENERAL_SCREEN(GENERAL), SCREENSAVER_SCREEN(SCREENSAVER),
         ACCESSIBILITY_SCREEN(ACCESSIBILITY), DOWNLOADS_SCREEN(APPS_DOWNLOADS),
         TOP_PANEL_SCREEN(TOP_PANEL), WIDGETS_SCREEN(WIDGETS), SYSTEM_SCREEN(SYSTEM),
@@ -115,8 +115,9 @@ public final class SettingsActions {
             case SCREENSAVER: return row == 0 ? Action.DREAM_SCREEN : row == 1 ? Action.SLIDESHOW_SCREEN : row == 5 ? Action.PREVIEW : row >= 2 && row < 5 ? Action.MENU_ADJUST : Action.NONE;
             case TOP_PANEL: return row == 0 ? Action.HOME_SCREEN_MODE_SCREEN : row == 1 ? Action.BUTTON_EDITOR : row == 2 ? Action.DATE_TOGGLE : row == 3 ? Action.WEATHER_SCREEN : Action.NONE;
             case ACCESSIBILITY: return row == 0 || row == 1 ? Action.MENU_ADJUST : row == 2 ? Action.TV_SETTINGS : Action.NONE;
+            case OPTIMIZE: return Action.OPTIMIZE_ACTION;
             case RESET: return Action.RESET_CONFIRM;
-            case SYSTEM: return row == 0 ? Action.UPDATES_SCREEN : row == 1 ? Action.RESET_SCREEN : row == 2 ? Action.HOME_CHOICE : row == 3 ? Action.RESTART : Action.NONE;
+            case SYSTEM: return row == 0 ? Action.UPDATES_SCREEN : row == 1 ? Action.RESET_SCREEN : row == 2 ? Action.HOME_CHOICE : row == 3 ? Action.RESTART : row == 4 ? Action.OPTIMIZE_SCREEN : Action.NONE;
             default: return Action.NONE;
         }
     }
@@ -129,6 +130,7 @@ public final class SettingsActions {
     public static Target back(int screen, int pickFor, int group, int buttonCount) {
         int parent = SettingsScreen.parent(screen, group, pickFor);
         switch (screen) {
+            case OPTIMIZE: return new Target(parent, 4);
             case MAIN: return null;
             case PICKER: return new Target(parent, pickFor == PICK_REGION ? 4 : pickFor == PICK_TV ? 2 : pickFor == PICK_CITY ? 1
                     : pickFor == PICK_VPN ? buttonCount : pickFor - 1);

@@ -31,6 +31,7 @@ final class SettingsContent {
             case WIDGETS: return AppStrings.get(R.string.settings_widgets, language);
             case WEATHER: return AppStrings.get(R.string.settings_weather, language);
             case DATE_TIME: return AppStrings.get(R.string.settings_date, language);
+            case OPTIMIZE: return AppStrings.get(R.string.opt_title, language);
             case SYSTEM: return AppStrings.get(R.string.settings_system, language);
             case RESET: return AppStrings.get(R.string.settings_reset, language);
             case TOP_PANEL: return AppStrings.get(R.string.settings_menu_bar, language);
@@ -73,7 +74,10 @@ final class SettingsContent {
             case DATE_TIME: return new String[] {AppStrings.get(R.string.settings_show_in_menu_bar, language)};
             case WEATHER: return new String[] {AppStrings.get(R.string.settings_weather_view, language), AppStrings.get(R.string.settings_city, language), AppStrings.get(R.string.settings_temperature, language)};
             case UPDATES: return new String[] {AppStrings.get(R.string.settings_update_software, language), AppStrings.get(R.string.settings_automatically_update, language)};
-            case SYSTEM: return new String[] {AppStrings.get(R.string.settings_software_updates, language), AppStrings.get(R.string.settings_reset, language), AppStrings.get(R.string.settings_default_launcher, language), AppStrings.get(R.string.settings_restart_tvos, language)};
+            case SYSTEM: return new String[] {AppStrings.get(R.string.settings_software_updates, language), AppStrings.get(R.string.settings_reset, language), AppStrings.get(R.string.settings_default_launcher, language), AppStrings.get(R.string.settings_restart_tvos, language), AppStrings.get(R.string.opt_title, language)};
+            case OPTIMIZE: return new String[] {AppStrings.get(R.string.settings_clear_cache, language),
+                    AppStrings.get(R.string.opt_kill, language), AppStrings.get(R.string.opt_apps, language),
+                    AppStrings.get(R.string.opt_scan, language)};
             case RESET: return new String[] {AppStrings.get(R.string.settings_clear_cache, language), AppStrings.get(R.string.settings_reset_tvos, language)};
             case TOP_PANEL: return new String[] {AppStrings.get(R.string.settings_home_screen, language), AppStrings.get(R.string.settings_buttons, language), AppStrings.get(R.string.settings_date, language), AppStrings.get(R.string.settings_weather, language)};
             case APPS_DOWNLOADS: return new String[] {AppStrings.get(R.string.settings_download_airplay, language), AppStrings.get(R.string.settings_download_apple_music, language), AppStrings.get(R.string.settings_download_tizentube, language), AppStrings.get(R.string.settings_download_incy, language), AppStrings.get(R.string.settings_download_happ, language), AppStrings.get(R.string.settings_download_seena, language), AppStrings.get(R.string.settings_download_lampa, language), AppStrings.get(R.string.settings_download_kinopub, language), AppStrings.get(R.string.settings_download_zonafree, language)};
@@ -146,6 +150,9 @@ final class SettingsContent {
                         ? AppStrings.get(R.string.settings_help_vpn_app, language)
                         : AppStrings.get(R.string.settings_help_button_editor, language);
                 break;
+            case SYSTEM: return focus == 4 ? AppStrings.get(R.string.opt_intro, language) : null;
+            case OPTIMIZE: return AppStrings.get(focus == 0 ? R.string.opt_clean_help : focus == 1 ?
+                    R.string.opt_kill_help : focus == 2 ? R.string.opt_apps_help : R.string.opt_scan_help, language);
             case RESET:
                 info = AppStrings.get(R.string.settings_help_reset, language);
                 break;

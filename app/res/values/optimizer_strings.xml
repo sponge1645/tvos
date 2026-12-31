@@ -1,0 +1,28 @@
+<resources>
+    <string name="opt_title">OS Optimization</string>
+    <string name="opt_intro">Check storage, clear cache and manage background apps.</string>
+    <string name="opt_kill">Free Up RAM</string>
+    <string name="opt_apps">Background Apps</string>
+    <string name="opt_scan">Scan Again</string>
+    <string name="opt_clean_help">Android will trim temporary app caches via ADB. Settings and accounts are kept. Some files may need to download again.</string>
+    <string name="opt_kill_help">Android will release eligible background processes via ADB. Apps may restart and open more slowly.</string>
+    <string name="opt_apps_help">Select an app to restrict or restore its background activity. Notifications and syncing may stop.</string>
+    <string name="opt_scan_help">Update storage, cache and memory measurements. No files will be removed.</string>
+    <string name="opt_storage">Internal storage used</string>
+    <string name="opt_cache">Potentially reclaimable cache</string>
+    <string name="opt_local">tvOS cache only</string>
+    <string name="opt_ram">Available RAM</string>
+    <string name="opt_busy">Measuring…</string>
+    <string name="opt_working">Working…</string>
+    <string name="opt_adb">ADB unavailable or command rejected</string>
+    <string name="opt_limited">For a full estimate, enable usage access for tvOS.</string>
+    <string name="opt_done">Request completed</string>
+    <string name="opt_delta">Increase in free space</string>
+    <string name="opt_partial">Partial estimate</string>
+    <string name="opt_empty">No eligible applications</string>
+    <string name="opt_restrict">Restrict background activity</string>
+    <string name="opt_restore">Restore background activity</string>
+    <string name="opt_unknown">Cannot safely change this setting</string>
+    <string name="opt_local_clean">Clear only the tvOS image and screensaver cache without ADB?</string>
+    <string name="opt_error">Measurement unavailable</string>
+</resources>

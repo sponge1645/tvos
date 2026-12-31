@@ -19,7 +19,7 @@ final class SettingsDeviceDialogs {
         return activity.getSharedPreferences("settings", Context.MODE_PRIVATE);
     }
 
-    private static boolean deleteCacheContents(java.io.File dir) {
+    static boolean deleteCacheContents(java.io.File dir) {
         if (dir == null || !dir.exists()) return true;
         boolean ok = true;
         java.io.File[] children = dir.listFiles();

@@ -1,0 +1,249 @@
+package io.tvos;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.AlertDialog;
+import android.app.usage.StorageStatsManager;
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.os.Process;
+import android.os.StatFs;
+import android.os.storage.StorageManager;
+import android.text.format.Formatter;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
+
+final class OsOptimizer {
+    private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
+    private final Activity host;
+    private final Context app;
+    private final Runnable redraw;
+    private final BooleanSupplier visible;
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final int user = Process.myUid() / 100000;
+    private int busy = -1;
+    private String used = "—", cache = "—", ram = "—", status = "";
+    private int cacheTitle = R.string.opt_cache;
+    private float fraction;
+
+    OsOptimizer(Activity activity, Runnable changed, BooleanSupplier active) {
+        host = activity;
+        app = activity.getApplicationContext();
+        redraw = changed;
+        visible = active;
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTypeface(Ui.displaySemibold);
+    }
+
+    private static String text(int id) { return AppStrings.get(id); }
+    private String size(long bytes) { return Formatter.formatFileSize(app, bytes); }
+    private boolean active() { return !host.isFinishing() && !host.isDestroyed() && visible.getAsBoolean(); }
+    boolean pending(int row) { return busy == row; }
+
+    void draw(Canvas canvas, float scale, boolean light) {
+        canvas.save();
+        canvas.scale(scale, scale);
+        int ink = light ? 0xff253942 : 0xfff6f7fa;
+        int muted = light ? 0xff49636f : 0xffaebdc8;
+        line(canvas, text(R.string.opt_storage), 279, 30, muted);
+        line(canvas, used, 346, 52, ink);
+        paint.setColor(light ? 0x28405260 : 0x38ffffff);
+        canvas.drawRoundRect(241, 378, 803, 396, 9, 9, paint);
+        paint.setColor(light ? 0xff0075b8 : 0xff55bdff);
+        canvas.drawRoundRect(241, 378, 241 + 562 * fraction, 396, 9, 9, paint);
+        line(canvas, text(cacheTitle), 475, 30, muted);
+        line(canvas, cache, 543, 54, ink);
+        line(canvas, text(R.string.opt_ram), 620, 30, muted);
+        line(canvas, ram, 680, 44, ink);
+        line(canvas, busy < 0 ? status : text(busy == 3 ? R.string.opt_busy : R.string.opt_working), 766, 27, muted);
+        canvas.restore();
+    }
+
+    private void line(Canvas c, String label, int y, int font, int color) {
+        paint.setTextSize(font);
+        paint.setColor(color);
+        float width = paint.measureText(label);
+        if (width > 730) paint.setTextSize(730 * font / width);
+        c.drawText(label, 522, y, paint);
+    }
+
+    private interface Task { Runnable run() throws Exception; }
+    private void submit(int row, Task work) {
+        if (busy >= 0 || !active()) return;
+        busy = row;
+        redraw.run();
+        WORK.execute(() -> {
+            try {
+                Runnable result = work.run();
+                host.runOnUiThread(() -> {
+                    busy = -1;
+                    if (!host.isDestroyed()) {
+                        result.run();
+                        redraw.run();
+                    }
+                });
+            } catch (Exception failed) {
+                host.runOnUiThread(() -> {
+                    busy = -1;
+                    status = text(row == 3 ? R.string.opt_error : R.string.opt_adb);
+                    redraw.run();
+                });
+            }
+        });
+    }
+
+    void refresh() { submit(3, () -> measure("")); }
+
+    private StatFs storage() { return new StatFs(app.getDataDir().getPath()); }
+
+    private Runnable measure(String message) {
+        StatFs disk = storage();
+        long total = disk.getTotalBytes(), occupied = total - disk.getAvailableBytes();
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        app.getSystemService(ActivityManager.class).getMemoryInfo(info);
+        StorageStatsManager stats = app.getSystemService(StorageStatsManager.class);
+        Set<Integer> seen = new HashSet<>();
+        long bytes = 0;
+        int measured = 0;
+        boolean other = false;
+        for (ApplicationInfo item : app.getPackageManager().getInstalledApplications(0)) {
+            if (item.storageUuid != null && !StorageManager.UUID_DEFAULT.equals(item.storageUuid)) continue;
+            if (!seen.add(item.uid)) continue;
+            try {
+                bytes += Math.max(0, stats.queryStatsForUid(StorageManager.UUID_DEFAULT, item.uid).getCacheBytes());
+                measured++;
+                if (item.uid != Process.myUid()) other = true;
+            } catch (Exception unavailable) { /* Missing usage access or unsupported storage stats. */ }
+        }
+        String diskText = size(occupied) + " / " + size(total);
+        String cacheText = measured == 0 ? "—" : size(bytes);
+        String memory = size(info.availMem) + " / " + size(info.totalMem);
+        int title = !other ? R.string.opt_local : measured < seen.size() ? R.string.opt_partial : R.string.opt_cache;
+        String note = message.isEmpty() && !other ? text(R.string.opt_limited) : message;
+        return () -> {
+            used = diskText;
+            fraction = total > 0 ? occupied / (float) total : 0;
+            cache = cacheText;
+            cacheTitle = title;
+            ram = memory;
+            status = note;
+        };
+    }
+
+    void activate(int row) {
+        if (busy >= 0 || !active()) return;
+        if (row == 3) { refresh(); return; }
+        if (row == 2) { submit(2, this::chooseApp); return; }
+        boolean clean = row == 0;
+        confirm(text(clean ? R.string.settings_clear_cache : R.string.opt_kill),
+                text(clean ? R.string.opt_clean_help : R.string.opt_kill_help),
+                () -> submit(row, () -> maintain(clean)));
+    }
+
+    private void confirm(String title, String prompt, Runnable yes) {
+        if (!active()) return;
+        new AlertDialog.Builder(host).setTitle(title).setMessage(prompt)
+                .setNegativeButton(text(R.string.settings_cancel), null)
+                .setPositiveButton(android.R.string.ok, (d, i) -> yes.run()).show();
+    }
+
+    private Adb connect() throws java.io.IOException { return Adb.connect(app, 10000, () -> {}); }
+
+    private Runnable maintain(boolean clean) {
+        StatFs disk = storage();
+        long before = disk.getAvailableBytes();
+        // trim-caches expects the desired free space, not a byte count to delete.
+        String command = clean ? "pm trim-caches " + disk.getTotalBytes() : "am kill-all";
+        try (Adb adb = connect()) {
+            if (!adb.shell(command + " && echo TVOS_OK").trim().equals("TVOS_OK"))
+                return measure(text(R.string.opt_adb));
+        } catch (Exception unavailable) {
+            if (!clean) return measure(text(R.string.opt_adb));
+            return () -> {
+                status = text(R.string.opt_adb);
+                confirm(text(R.string.settings_clear_cache), text(R.string.opt_local_clean),
+                        () -> submit(0, () -> {
+                            boolean ok = SettingsDeviceDialogs.deleteCacheContents(app.getCacheDir());
+                            return measure(ok ? delta(before) : text(R.string.settings_some_cache_could_not_be_cleared));
+                        }));
+            };
+        }
+        return measure(clean ? delta(before) : text(R.string.opt_done));
+    }
+
+    private String delta(long before) {
+        return text(R.string.opt_delta) + "  " + size(Math.max(0, storage().getAvailableBytes() - before));
+    }
+
+    private boolean eligible(PackageInfo p) {
+        ApplicationInfo a = p.applicationInfo;
+        if (a == null || !a.enabled || a.uid == Process.myUid() || a.uid % 100000 < 10000 ||
+                (a.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) return false;
+        PackageManager pm = app.getPackageManager();
+        String[] packages = pm.getPackagesForUid(a.uid);
+        if (packages == null || packages.length != 1) return false;
+        if (pm.getLaunchIntentForPackage(p.packageName) == null &&
+                pm.getLeanbackLaunchIntentForPackage(p.packageName) == null) return false;
+        if (p.services != null) for (ServiceInfo s : p.services) {
+            if (s.permission != null && s.permission.startsWith("android.permission.BIND_")) return false;
+        }
+        if (p.receivers != null) for (android.content.pm.ActivityInfo r : p.receivers)
+            if ("android.permission.BIND_DEVICE_ADMIN".equals(r.permission)) return false;
+        return true;
+    }
+
+    private static final int FLAGS = PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS
+            | PackageManager.MATCH_DISABLED_COMPONENTS;
+
+    private Runnable chooseApp() {
+        PackageManager pm = app.getPackageManager();
+        List<PackageInfo> apps = new ArrayList<>();
+        for (PackageInfo p : pm.getInstalledPackages(FLAGS)) if (eligible(p)) apps.add(p);
+        apps.sort((a,b) -> a.applicationInfo.loadLabel(pm).toString().compareToIgnoreCase(
+                b.applicationInfo.loadLabel(pm).toString()));
+        String[] names = new String[apps.size()];
+        for (int i = 0; i < names.length; i++) names[i] = apps.get(i).applicationInfo.loadLabel(pm)
+                + "  ·  " + apps.get(i).packageName;
+        return () -> {
+            if (!active()) return;
+            if (names.length == 0) { status = text(R.string.opt_empty); return; }
+            new AlertDialog.Builder(host).setTitle(text(R.string.opt_apps))
+                    .setItems(names, (d,i) -> submit(2, () -> background(apps.get(i), names[i], null)))
+                    .setNegativeButton(text(R.string.settings_cancel), null).show();
+        };
+    }
+
+    private Runnable background(PackageInfo selected, String name, String expected) throws Exception {
+        PackageInfo current = app.getPackageManager().getPackageInfo(selected.packageName, FLAGS);
+        if (!eligible(current) || current.applicationInfo.uid != selected.applicationInfo.uid ||
+                current.firstInstallTime != selected.firstInstallTime) return unknown();
+        String target = OptimizerPolicy.target(user, selected.packageName);
+        String get = "cmd appops get" + target;
+        try (Adb adb = connect()) {
+            String mode = OptimizerPolicy.mode(adb.shell(get));
+            if (mode.isEmpty()) return unknown();
+            if (expected == null) {
+                int action = mode.equals("allow") ? R.string.opt_restrict : R.string.opt_restore;
+                return () -> confirm(text(action), name + "\n\n" + text(R.string.opt_apps_help),
+                        () -> submit(2, () -> background(selected, name, mode)));
+            }
+            if (!mode.equals(expected)) return unknown();
+            String next = mode.equals("allow") ? "ignore" : "allow";
+            if (!adb.shell("cmd appops set" + target + " " + next).trim().isEmpty()
+                    || !next.equals(OptimizerPolicy.mode(adb.shell(get)))) return unknown();
+            return () -> status = text(R.string.opt_done);
+        }
+    }
+
+    private Runnable unknown() { return () -> status = text(R.string.opt_unknown); }
+}

@@ -1,0 +1,28 @@
+<resources>
+    <string name="opt_title">Оптимизация ОС</string>
+    <string name="opt_intro">Проверка памяти, очистка кеша и управление фоновыми приложениями.</string>
+    <string name="opt_kill">Освободить оперативную память</string>
+    <string name="opt_apps">Фоновые приложения</string>
+    <string name="opt_scan">Повторить анализ</string>
+    <string name="opt_clean_help">Android очистит кеш приложений через ADB. Аккаунты и настройки сохранятся. Часть файлов придётся скачать заново.</string>
+    <string name="opt_kill_help">Через ADB Android выгрузит неактивные процессы. Приложения могут запуститься снова или открываться медленнее.</string>
+    <string name="opt_apps_help">Выбери приложение, чтобы ограничить или вернуть фоновую работу. Уведомления и синхронизация могут перестать работать.</string>
+    <string name="opt_scan_help">Заново измерить объём кеша, занятую и доступную память. Файлы останутся на месте.</string>
+    <string name="opt_storage">Занято во внутренней памяти</string>
+    <string name="opt_cache">Можно очистить примерно</string>
+    <string name="opt_local">Только кеш tvOS</string>
+    <string name="opt_ram">Доступно оперативной памяти</string>
+    <string name="opt_busy">Идёт анализ…</string>
+    <string name="opt_working">Выполняется…</string>
+    <string name="opt_adb">ADB недоступен или команда отклонена</string>
+    <string name="opt_limited">Для полного анализа дай tvOS доступ к статистике использования.</string>
+    <string name="opt_done">Запрос выполнен</string>
+    <string name="opt_delta">Прирост свободного места</string>
+    <string name="opt_partial">Оценка по доступным данным</string>
+    <string name="opt_empty">Нет подходящих приложений</string>
+    <string name="opt_restrict">Ограничить фоновую работу</string>
+    <string name="opt_restore">Вернуть фоновую работу</string>
+    <string name="opt_unknown">Безопасно изменить настройку не удалось</string>
+    <string name="opt_local_clean">Без ADB очистить только кеш изображений и заставок tvOS?</string>
+    <string name="opt_error">Измерение недоступно</string>
+</resources>

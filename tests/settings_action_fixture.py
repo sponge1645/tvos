@@ -73,6 +73,7 @@ public class CLASSNAME {
  void toggleAutomaticRegion(){Prefs.auto=!Prefs.auto;note("region-toggle");}void toggleDateTime(){note("date-toggle");}void toggleWeather(boolean top){note("weather:"+top);}
  void pause(){note("pause");}void openCategoryEditor(){screen=CATEGORY_EDIT;focus=0;note("category-editor");}
  void openMenuButtonEditor(){screen=MENU_BUTTONS;focus=0;note("button-editor");}
+ final Optimizer optimizer=new Optimizer();static class Optimizer {void refresh(){note("scan");}void activate(int row){note("opt-"+row);}}
  final Dialogs deviceDialogs=new Dialogs();static class Dialogs {void askDeviceName(){note("name");}void confirmClearCache(){note("confirm-cache");}void confirmResetTvos(){note("confirm-reset");}}
  void rebuildMenuButtonRows(int selected){buttonEditor.rows.clear();for(int i=0;i<buttonCount;i++)buttonEditor.rows.add(i);note("rebuild-buttons");}
 '''

@@ -184,6 +184,7 @@ public class SettingsActivity extends Activity {
         private final SettingsValues valueSource;
         private final SettingsPreferenceEditor preferenceEditor;
         private final SettingsDeviceDialogs deviceDialogs;
+        private final OsOptimizer optimizer;
         private final Spring[] pop = new Spring[12];
         private final List<String> appPkgs = new ArrayList<>(), appLabels = new ArrayList<>();
         // The list picker (the app of a remote button): what it shows, which one is in use, where we are.
@@ -256,6 +257,7 @@ public class SettingsActivity extends Activity {
                     this::announceForAccessibility, this::invalidate);
             preferenceEditor = new SettingsPreferenceEditor(localPrefs(),
                     () -> HomeData.get(getContext()).settingsChanged(), this::invalidate);
+            optimizer = new OsOptimizer(a, this::invalidate, () -> running && screen == OPTIMIZE);
             deviceDialogs = new SettingsDeviceDialogs(a, this::invalidate);
             appLoader = new SettingsAppLoader(a.getApplicationContext(), handler, () -> running);
             tvProviderLoader = new SettingsTvProviderLoader(handler::post, () -> running && screen == MEDIA,
@@ -307,7 +309,7 @@ public class SettingsActivity extends Activity {
                     String[] names = menuLabels();
                     return row < names.length ? names[row] : "";
                 }
-                case THEME_CHOICE: case TEMPERATURE_CHOICE: case WEATHER_CHOICE: case DREAM_CHOICE: case SLIDESHOW_STYLE: case SLEEP_TIMER: case LANGUAGE: case MEDIA: case HOME_SCREEN: case HOME_VIEW: case HOME_CARD_STYLE: case MOVIE_SERVICE: case GENERAL: case WIDGETS: case SYSTEM: case RESET: case ABOUT: case SCREENSAVER: case CITY: case ACCESSIBILITY: case TOP_PANEL: {
+                case THEME_CHOICE: case TEMPERATURE_CHOICE: case WEATHER_CHOICE: case DREAM_CHOICE: case SLIDESHOW_STYLE: case SLEEP_TIMER: case LANGUAGE: case MEDIA: case HOME_SCREEN: case HOME_VIEW: case HOME_CARD_STYLE: case MOVIE_SERVICE: case GENERAL: case WIDGETS: case SYSTEM: case OPTIMIZE: case RESET: case ABOUT: case SCREENSAVER: case CITY: case ACCESSIBILITY: case TOP_PANEL: {
                     String[] names = menuLabels(), values = valueSource.menu(screen, rowCount());
                     return row < names.length ? names[row] + (values[row].isEmpty() ? "" : ", " + values[row]) : "";
                 }
@@ -372,6 +374,7 @@ public class SettingsActivity extends Activity {
             systemHome = HomeDefault.selected(activity);
             if (running) return;
             running = true;
+            if (screen == OPTIMIZE) optimizer.refresh();
             valueSource.clearAppCache();
             HomeData.get(getContext()).localizeCity(Prefs.language());
             updateDialog.resume();
@@ -478,7 +481,8 @@ public class SettingsActivity extends Activity {
             background.draw(c, w, h, lightSettings());
             pageTitle.setColor(lightSettings() ? 0xFF738190 : 0xFF5A676D);
             drawPageTitle(c, SystemClock.uptimeMillis());
-            icloudPanel.draw(c, k, lightSettings(), running && screen == DREAM_CHOICE && focus == 3, localFlag("reduce_motion"), logoRenderer);
+            if (screen == OPTIMIZE) optimizer.draw(c, k, lightSettings());
+            else icloudPanel.draw(c, k, lightSettings(), running && screen == DREAM_CHOICE && focus == 3, localFlag("reduce_motion"), logoRenderer);
             listViewport.draw(c, listContent);
             drawTileDescription(c);
         }
@@ -549,7 +553,7 @@ public class SettingsActivity extends Activity {
         private void drawScreenContent(Canvas c) {
             switch (screen) {
                 case MAIN: case THEME_CHOICE: case TEMPERATURE_CHOICE: case WEATHER_CHOICE: case DREAM_CHOICE: case SLIDESHOW_STYLE: case SLEEP_TIMER: case LANGUAGE: case MEDIA: case HOME_SCREEN: case HOME_VIEW: case HOME_CARD_STYLE: case MOVIE_SERVICE: case GENERAL: case WIDGETS: case WEATHER: case DATE_TIME:
-                case SYSTEM: case RESET: case TOP_PANEL:
+                case SYSTEM: case OPTIMIZE: case RESET: case TOP_PANEL:
                 case ACCESSIBILITY: case APPS_DOWNLOADS: case CITY: case ABOUT: case SCREENSAVER:
                 case UPDATES: drawMenu(c); break;
                 case HOME_CHOICE: drawChoice(c); break;
@@ -616,6 +620,7 @@ public class SettingsActivity extends Activity {
                 boolean chevron = !row.disabled && menuChevronVisible(i);
                 row.marker = screen == UPDATES && i == 0 && updateProgress.busy() ? Marker.SPINNER
                         : chevron ? Marker.CHEVRON : Marker.NONE;
+                if (screen == OPTIMIZE && optimizer.pending(i)) row.marker = Marker.SPINNER;
                 row.valueInset = chevron ? 51 : 13;
                 row.fitValue = screen == MEDIA || screen == CITY;
                 row.showValue = !selection;
@@ -1043,6 +1048,7 @@ public class SettingsActivity extends Activity {
             Context c = getContext();
             if (action.targetScreen >= 0) {
                 screen = action.targetScreen;
+                if (screen == OPTIMIZE) optimizer.refresh();
                 focus = SettingsScreen.multiChoice(screen) ? valueSource.selection(screen) : screen == SLEEP_TIMER ? Math.max(0, Math.min(6, localPrefs().getInt("sleep_choice", -1))) : screen == HOME_VIEW ? (Prefs.homeCollection() ? 0 : 1) : screen == HOME_CARD_STYLE ? (Prefs.homeContinue() ? 0 : 1) : screen == LANGUAGE ? ("ru".equals(Prefs.language()) ? 0 : 1) : screen == MOVIE_SERVICE ? MovieService.index(localPrefs().getString(MovieService.KEY, "")) : 0;
             } else switch (action) {
                 case SELECT_OPTION:
@@ -1140,6 +1146,7 @@ public class SettingsActivity extends Activity {
                 case BUTTON_EDITOR: openMenuButtonEditor(); break;
                 case HOME_CHOICE: screen = HOME_CHOICE; focus = freeActive() ? 0 : 1; break;
                 case TV_SETTINGS: openTvSettings(); break;
+                case OPTIMIZE_ACTION: optimizer.activate(focus); return;
                 case RESET_CONFIRM:
                     if (focus == 0) deviceDialogs.confirmClearCache();
                     else if (focus == 1) deviceDialogs.confirmResetTvos();

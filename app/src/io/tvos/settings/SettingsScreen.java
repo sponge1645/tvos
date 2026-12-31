@@ -4,7 +4,7 @@ package io.tvos.settings;
 public final class SettingsScreen {
     private SettingsScreen() { }
     public static final int REMOTE_ACCESSIBILITY_ROW = 5, REMOTE_ADVANCED_ROW = 6;
-    public static final int MAIN = 0, HOME_CHOICE = 1, HOME_SETTINGS = 2, REMOTE_KEYS = 3, PICKER = 4, SHELF_EDIT = 5, GENERAL = 6, WIDGETS = 7, SYSTEM = 8, ABOUT = 9, SCREENSAVER = 10, WEATHER = 11, DATE_TIME = 12, MENU_BUTTONS = 13, UPDATES = 14, TOP_PANEL = 15, ACCESSIBILITY = 16, RESET = 17, APPS_DOWNLOADS = 19, CATEGORY_EDIT = 20, MEDIA = 21, MOVIE_SERVICE = 22, CITY = 23, HOME_SCREEN = 24, LANGUAGE = 25, HOME_CARD_STYLE = 26, HOME_VIEW = 27, SLEEP_TIMER = 28, THEME_CHOICE = 29, TEMPERATURE_CHOICE = 30, WEATHER_CHOICE = 31, DREAM_CHOICE = 32, SLIDESHOW_STYLE = 33;
+    public static final int MAIN = 0, HOME_CHOICE = 1, HOME_SETTINGS = 2, REMOTE_KEYS = 3, PICKER = 4, SHELF_EDIT = 5, GENERAL = 6, WIDGETS = 7, SYSTEM = 8, ABOUT = 9, SCREENSAVER = 10, WEATHER = 11, DATE_TIME = 12, MENU_BUTTONS = 13, UPDATES = 14, TOP_PANEL = 15, ACCESSIBILITY = 16, RESET = 17, APPS_DOWNLOADS = 19, CATEGORY_EDIT = 20, MEDIA = 21, MOVIE_SERVICE = 22, CITY = 23, HOME_SCREEN = 24, LANGUAGE = 25, HOME_CARD_STYLE = 26, HOME_VIEW = 27, SLEEP_TIMER = 28, THEME_CHOICE = 29, TEMPERATURE_CHOICE = 30, WEATHER_CHOICE = 31, DREAM_CHOICE = 32, SLIDESHOW_STYLE = 33, OPTIMIZE = 34;
     public static final int PICK_CITY = 0, PICK_VPN = -1, PICK_REGION = -2, PICK_TV = -3;
 
     public static boolean multiChoice(int screen) {
@@ -25,7 +25,8 @@ public final class SettingsScreen {
             case UPDATES: case HOME_CHOICE: return 2;
             case HOME_SCREEN: case WEATHER: case ACCESSIBILITY: return 3;
             case TOP_PANEL: return 4;
-            case SYSTEM: return 4;
+            case SYSTEM: return 5;
+            case OPTIMIZE: return 4;
             case SCREENSAVER: return 6;
             case APPS_DOWNLOADS: return 9;
             case GENERAL: return 7;
@@ -44,7 +45,7 @@ public final class SettingsScreen {
             case HOME_VIEW: case HOME_CARD_STYLE: case CATEGORY_EDIT: return HOME_SCREEN;
             case MOVIE_SERVICE: return MEDIA;
             case ABOUT: return GENERAL;
-            case HOME_CHOICE: return SYSTEM;
+            case OPTIMIZE: case HOME_CHOICE: return SYSTEM;
             case MENU_BUTTONS: return TOP_PANEL;
             case CITY: return WEATHER;
             case LANGUAGE: case SLEEP_TIMER: case THEME_CHOICE: return GENERAL;
@@ -72,6 +73,7 @@ public final class SettingsScreen {
             case SCREENSAVER: return row == 0 || row == 1;
             case LANGUAGE: case ACCESSIBILITY: case DATE_TIME:
             case HOME_VIEW: case HOME_CARD_STYLE: case MOVIE_SERVICE: case APPS_DOWNLOADS: case RESET: case UPDATES: case ABOUT: return false;
+            case OPTIMIZE: return row == 2;
             case SYSTEM: return row != 3;
             case CITY: return row == 1 && !automaticRegion;
             default: return true;
