@@ -52,4 +52,8 @@
     <string name="opt_limit_256">256 KB</string>
     <string name="opt_limit_512">512 KB</string>
     <string name="opt_limit_1">1 MB</string>
+    <string name="perf_title">Frame diagnostics</string>
+    <string name="perf_empty">No samples yet</string>
+    <string name="perf_help">Enable, browse Home and return here. Slow frames exceed one display refresh interval. Each visit to Home starts a new sample.</string>
+    <string name="perf_summary">Frames %1$d\nSlow frames %2$d\nAverage %3$.1f ms\nLongest %4$.1f ms\nMissed samples %5$d</string>
 </resources>

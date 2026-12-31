@@ -111,6 +111,7 @@ public final class SearchActivity extends Activity {
         history = getSharedPreferences("search-history", MODE_PRIVATE);
         page = new SearchPage();
         images = new PosterCache(this, () -> main.post(() -> { if (running && !closed) page.invalidate(); }), artworkIo, AppLog::w);
+        images.setBudgetMb(HomePerformance.posterMb(this));
         images.setWindow(new HashSet<>());
         posters = new PosterRenderer(Recs.get(this), shadows, rounded, 64);
         search = new SearchController(main, Recs.get(this), () -> running && detail == null, found -> {

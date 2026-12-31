@@ -40,6 +40,44 @@ final class DockBackdrop {
     private String focused;
     private String cachedPackage;
     private Artwork cached;
+    private final java.util.Map<String, Artwork> warm = new java.util.HashMap<>();
+    private Runnable prefetch;
+    private int plan;
+
+    void neighbors(String first, String second) {
+        clearWarm();
+        int ticket = plan;
+        int token = generation;
+        String a = bundled(first), b = bundled(second), current = bundled(focused);
+        if (a == null && b == null) return;
+        prefetch = () -> LOCAL.execute(() -> {
+            int remaining = HomePerformance.tier(context) == 4 ? 2 : 1;
+            String preparedFile = null;
+            for (String file : new String[]{a, b}) {
+                if (token != generation || remaining == 0) return;
+                if (file == null || file.equals(current) || file.equals(preparedFile)) continue;
+                try (InputStream in = context.getAssets().open("banners/" + file)) {
+                    Bitmap bitmap = BitmapFactory.decodeStream(in);
+                    if (bitmap == null) continue;
+                    if (token != generation) { bitmap.recycle(); return; }
+                    Artwork ready = new Artwork(Backdrop.wideHero(bitmap), "", null);
+                    preparedFile = file;
+                    remaining--;
+                    main.post(() -> { if (token == generation && ticket == plan) warm.put(file, ready); });
+                } catch (IOException | RuntimeException | OutOfMemoryError unavailable) {
+                    return; // Speculation only. The regular focus path remains available.
+                }
+            }
+        });
+        main.postDelayed(prefetch, 850);
+    }
+
+    private void clearWarm() {
+        plan++;
+        if (prefetch != null) main.removeCallbacks(prefetch);
+        prefetch = null;
+        warm.clear();
+    }
     private Runnable pendingLoading;
     // Deadlines survive focus changes and Home pauses; hidden apps need no background loads.
     private final java.util.Map<String, Rotation> rotations = new java.util.HashMap<>();
@@ -96,7 +134,15 @@ final class DockBackdrop {
         if (java.util.Objects.equals(focused, pkg)) return;
         main.removeCallbacks(rotate);
         focused = pkg; generation++; cancelConnection(); cancelLoading(); main.removeCallbacks(load);
+        Artwork prepared = warm.get(bundled(pkg));
+        clearWarm();
         if (pkg == null) { changed.accept(null); return; }
+        if (prepared != null) {
+            cachedPackage = pkg;
+            cached = prepared;
+            changed.accept(prepared);
+            return;
+        }
         Rotation rotation = rotations.get(pkg);
         boolean expired = rotation != null && android.os.SystemClock.elapsedRealtime() >= rotation.due;
         if (!expired && pkg.equals(cachedPackage) && cached != null) {
@@ -108,6 +154,7 @@ final class DockBackdrop {
     }
 
     void pause() {
+        clearWarm();
         main.removeCallbacks(rotate);
         generation++; cancelConnection(); cancelLoading(); focused = null; main.removeCallbacks(load);
         cached = null; cachedPackage = null;

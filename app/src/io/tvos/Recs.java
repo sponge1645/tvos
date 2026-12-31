@@ -108,6 +108,7 @@ final class Recs {
     private Recs(Context c) {
         context = c;
         posterCache = new PosterCache(c, this::notifyListeners, AppLog::w);
+        posterCache.setBudgetMb(HomePerformance.posterMb(c));
         backdropCache = new BackdropCache(c, io, this::notifyListeners, () -> newPicks);
         catalogBuilder = new CatalogBuilder(this::get);
         genreCatalog = new GenreCatalog(this::get, requestIo, main, Prefs::recommendationRegion);

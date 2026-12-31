@@ -100,6 +100,16 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private static final int Z_WEATHER = 6;
     private HomeWeatherPanel weatherPanel, preparedWeatherPanel;
+    private final Runnable deferredHomeWork = this::finishStartup;
+    private void finishStartup() {
+        if (!running) return;
+        data.refreshIfStale();
+        recs.refreshIfStale();
+        notices.check();
+        Context app = getContext().getApplicationContext();
+        OsOptimizer.WORK.execute(() -> HomePerformance.maintain(app));
+    }
+
     private final Runnable prepareWeather = this::prepareWeatherPanel;
     private void prepareWeatherPanel() {
         if (running && preparedWeatherPanel == null && weatherPanel == null)
@@ -443,11 +453,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         watching.start();
         if (!Prefs.homeCollection()) DockBackdrop.requestPermission(activity);
         updateDockBackdrop();
-        data.refreshIfStale();
-        recs.refreshIfStale();
+        // Keep app discovery ahead of nonessential maintenance on cold launch.
+        handler.postDelayed(deferredHomeWork, 350);
         if (tvInputs != null) tvInputs.registerCallback(inputCallback, handler);
         handler.postDelayed(tick, 15_000);
-        notices.check();
         reload();
         updatePalette();
         updateCards();
@@ -545,6 +554,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         dockEditor.pause();
         okDown = backDown = false;
         Choreographer.getInstance().removeFrameCallback(this);
+        handler.removeCallbacks(deferredHomeWork);
         handler.removeCallbacks(tick);
         handler.removeCallbacks(reloadSoon);
         data.removeListener(this);
@@ -667,6 +677,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (running) { heroLayer.invalidate(); wake(); }
     }
 
+    private String neighborPackage(int index) {
+        if (index < 0 || index >= dock.items.size()) return null;
+        HomeApps.Item item = dock.items.get(index);
+        return item.kind == HomeApps.APP ? item.pkg :
+                item.kind == HomeApps.SETTINGS || item.kind == HomeApps.ANDROID_SETTINGS ? "io.tvos" : null;
+    }
+
     private void updateDockBackdrop() {
         if (!running) return;
         if (Prefs.homeCollection()) { dockContinue.hide(); dockBackdrop.pause(); backdropDockIndex = -1; backdropFocus = null; return; }
@@ -677,6 +694,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         String source = WatchingSources.id(pkg);
         if (Prefs.homeContinue() && ("kinopub".equals(source) || "seena".equals(source) || "lampa".equals(source))) {
             dockBackdrop.focus(null);
+            backdropFocus = null;
             dockContinue.show(watching.forSource(source));
             return;
         }
@@ -684,8 +702,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int direction = backdropDockIndex < 0 ? 0 : Integer.compare(dock.index, backdropDockIndex);
         backdropDockIndex = dock.index;
         if (pkg != null) {
-            if (!pkg.equals(backdropFocus)) { backdropDirection = direction; backdropFocus = pkg; }
+            boolean moved = !pkg.equals(backdropFocus);
+            if (moved) { backdropDirection = direction; backdropFocus = pkg; }
             dockBackdrop.focus(pkg);
+            if (moved) {
+                int step = direction < 0 ? -1 : 1;
+                dockBackdrop.neighbors(neighborPackage(dock.index + step), neighborPackage(dock.index - step));
+            }
         }
     }
 

@@ -173,7 +173,12 @@ final class OsOptimizer {
                 () -> submit(row, () -> maintain(clean)));
     }
 
+    private boolean diagnostics() {
+        return app.getSharedPreferences("settings", 0).getBoolean(HomePerformance.DIAGNOSTICS, false);
+    }
+
     String value(int row) {
+        if (row == 8) return text(diagnostics() ? R.string.opt_on : R.string.opt_off);
         if (row == 4) return text(tuning.quiet() ? R.string.opt_on : R.string.opt_off);
         if (row == 5) return limitLabel(tuning.limit());
         return "";
@@ -185,6 +190,18 @@ final class OsOptimizer {
     }
 
     private void advanced(int row) {
+        if (row == 8) {
+            boolean enabled = diagnostics();
+            new AlertDialog.Builder(host).setTitle(text(R.string.perf_title))
+                    .setMessage((enabled ? HomePerformance.report() + "\n\n" : "") + text(R.string.perf_help))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(text(enabled ? R.string.opt_disable : R.string.opt_enable), (d,i) -> {
+                        app.getSharedPreferences("settings", 0).edit()
+                                .putBoolean(HomePerformance.DIAGNOSTICS, !enabled).apply();
+                        redraw.run();
+                    }).show();
+            return;
+        }
         if (row == 4) {
             int choice = tuning.quiet() ? 0 : 1;
             confirm(text(R.string.opt_quiet), text(choice == 0 ? R.string.opt_disable : R.string.opt_quiet_help),

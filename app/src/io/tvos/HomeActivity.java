@@ -15,6 +15,7 @@ import android.widget.TextView;
  * back to the TV's original one.
  */
 public class HomeActivity extends Activity {
+    private final HomePerformance performance = new HomePerformance();
     private HomeView home;
     private RemoteShortcuts shortcuts;
     private HomeDreamReturn dreamReturn;
@@ -79,6 +80,7 @@ public class HomeActivity extends Activity {
         if (shortcuts != null) shortcuts.reload();
         if (home != null) {
             HomeData.get(this).localizeCity(Prefs.language());
+            performance.start(this);
             home.resume();
             if (dreamReturn != null) dreamReturn.resumed();
             if (updates != null) updates.resume();
@@ -90,6 +92,7 @@ public class HomeActivity extends Activity {
         if (shortcuts != null) shortcuts.cancel();
         if (dreamReturn != null) dreamReturn.paused();
         if (updates != null) updates.pause();
+        performance.stop(this);
         if (home != null) home.pause();
         super.onPause();
     }

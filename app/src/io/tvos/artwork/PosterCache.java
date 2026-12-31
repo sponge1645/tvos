@@ -49,7 +49,10 @@ public final class PosterCache {
 
     private final Map<String, Bitmap> posters = new LinkedHashMap<>(48, 0.75f, true);
     private static final long POSTER_CACHE_MAX_BYTES = 200L * 1024 * 1024;
-    private static final long POSTER_RAM_MAX_BYTES = 12L * 1024 * 1024;
+    private volatile long ramLimit = 12L * 1024 * 1024;
+    public void setBudgetMb(int mb) {
+        ramLimit = Math.max(8, Math.min(18, mb)) * 1024L * 1024;
+    }
     private final java.util.Set<String> posterPending = new java.util.HashSet<>();
     // One worker plus queued requests; enough for the current page and its prefetch window.
     private static final int POSTER_PENDING_MAX = 24;
@@ -190,7 +193,7 @@ public final class PosterCache {
                 opts.inSampleSize = bounds.outWidth > bounds.outHeight ? 1 : 2;
                 int count;
                 synchronized (posters) { count = posterWindow == null ? 6 : Math.max(1, posterWindow.size()); }
-                long budget = Math.min(2L*1024*1024, POSTER_RAM_MAX_BYTES/count);
+                long budget = Math.min(2L*1024*1024, ramLimit/count);
                 while (bounds.outWidth > 0 && bounds.outHeight > 0
                         && (long)(bounds.outWidth/opts.inSampleSize)*(bounds.outHeight/opts.inSampleSize)*4 > budget
                         && opts.inSampleSize < 32768) opts.inSampleSize *= 2;
@@ -209,7 +212,7 @@ public final class PosterCache {
                         Bitmap previous = posters.put(path, bmp);
                         if (previous != null) posterRamBytes -= previous.getAllocationByteCount();
                         posterRamBytes += bmp.getAllocationByteCount();
-                        while (posterRamBytes > POSTER_RAM_MAX_BYTES && posters.size() > 1) {
+                        while (posterRamBytes > ramLimit && posters.size() > 1) {
                             String eldest = posters.keySet().iterator().next();
                             Bitmap removed = posters.remove(eldest);
                             // Do not recycle: a frame may still be using an evicted bitmap.

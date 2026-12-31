@@ -52,4 +52,8 @@
     <string name="opt_limit_256">256 КБ</string>
     <string name="opt_limit_512">512 КБ</string>
     <string name="opt_limit_1">1 МБ</string>
+    <string name="perf_title">Диагностика кадров</string>
+    <string name="perf_empty">Пока нет данных</string>
+    <string name="perf_help">Включи замер, полистай экран «Домой» и вернись сюда. Медленные кадры превышают время одного обновления экрана. Каждый вход на «Домой» начинает новый замер.</string>
+    <string name="perf_summary">Кадров %1$d\nМедленных %2$d\nСреднее время %3$.1f мс\nМаксимум %4$.1f мс\nПропущено замеров %5$d</string>
 </resources>
