@@ -22,7 +22,7 @@ final class StorageApps {
     }
     private StorageApps() { }
     @SuppressWarnings("deprecation") // API 28 compatibility.
-    private static boolean usageAllowed(Context c) {
+    static boolean usageAllowed(Context c) {
         try {
             AppOpsManager ops=c.getSystemService(AppOpsManager.class);
             return ops!=null&&ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,Process.myUid(),c.getPackageName())==AppOpsManager.MODE_ALLOWED;

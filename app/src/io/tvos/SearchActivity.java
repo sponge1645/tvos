@@ -187,6 +187,7 @@ public final class SearchActivity extends Activity {
         }
         resultsTop = targets.isEmpty() ? 300 : 410;
         List<Recs.Pick> picks = value.isEmpty() ? trending : matches;
+        displayed = picks;
         sectionTops.clear(); sectionIds.clear();
         float bottom = resultsTop;
         if (value.isEmpty()) {
@@ -215,31 +216,41 @@ public final class SearchActivity extends Activity {
         }
         refreshImages(); page.requestLayout(); page.invalidate();
     }
-    private List<Recs.Pick> picks() { return query.getText().toString().trim().isEmpty() ? trending : matches; }
+    // Bound to the same list as the targets, including while a query is changing.
+    private List<Recs.Pick> displayed = trending;
+    private final Set<String> imageWindow = new HashSet<>();
     private void refreshImages() {
         if (!running || closed) { images.setWindow(java.util.Collections.emptySet()); return; }
-        Set<String> wanted = new HashSet<>();
+        Set<String> wanted = imageWindow;
+        wanted.clear();
         if (detail != null) { if (!detailArt.isEmpty()) wanted.add(detailArt); if (!detailLogo.isEmpty()) wanted.add(detailLogo); }
         else for (int index : posterTargets) {
             Target t = targets.get(index);
             if (t.bounds.bottom >= scroll-100 && t.bounds.top <= scroll+1180) {
-                if (t.poster >= picks().size()) continue;
-                String path = picks().get(t.poster).poster; if (path != null && !path.isEmpty()) wanted.add(path);
+                if (t.poster >= displayed.size()) continue;
+                String path = displayed.get(t.poster).poster; if (path != null && !path.isEmpty()) wanted.add(path);
             }
         }
         images.setWindow(wanted);
     }
+    private void applyScroll(float offset) {
+        scroll = offset;
+        query.setTranslationY(-scroll * scale);
+        refreshImages();
+        page.invalidate();
+    }
+
     private void scrollTo(float value, boolean animate) {
         float height = page.getHeight() > 0 ? page.getHeight()/scale : 1080;
         float to = Math.max(0, Math.min(Math.max(0, contentHeight-height), value));
         if (animate && scrolling != null && scrolling.isRunning() && Math.abs(to-scrollDestination) < .5f) return;
         if (scrolling != null) scrolling.cancel();
         scrollDestination = to;
-        if (!animate || reduced()) { scroll = to; page.requestLayout(); refreshImages(); page.invalidate(); return; }
+        if (!animate || reduced()) { applyScroll(to); return; }
         if (Math.abs(to-scroll) < .5f) return;
         scrolling = android.animation.ValueAnimator.ofFloat(scroll, to); scrolling.setDuration(360);
         scrolling.setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f));
-        scrolling.addUpdateListener(a -> { scroll = (float)a.getAnimatedValue(); page.requestLayout(); refreshImages(); page.invalidate(); }); scrolling.start();
+        scrolling.addUpdateListener(a -> { applyScroll((float)a.getAnimatedValue()); }); scrolling.start();
     }
     private void select(int index, boolean preserveColumn) {
         if (index < 0 || index >= targets.size()) return;
@@ -436,6 +447,18 @@ public final class SearchActivity extends Activity {
         c.drawText(shown, target.bounds.centerX()-textPaint.measureText(shown)/2, target.bounds.centerY()+Ui.halfCap(textPaint), textPaint); c.restoreToCount(saved);
     }
     private final class SearchPage extends ViewGroup {
+        private LinearGradient sideShade, bottomShade;
+        private final int[] sectionTitles = {R.string.search_trending, R.string.search_now_playing,
+                R.string.search_popular_tv, R.string.search_top_movies};
+        @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+            super.onSizeChanged(width, height, oldWidth, oldHeight);
+            if (width <= 0 || height <= 0) return;
+            float[] stops = {0, .55f, 1};
+            sideShade = new LinearGradient(0, 0, width, 0,
+                    new int[]{0x99101419,0x18101419,0xD9101419}, stops, Shader.TileMode.CLAMP);
+            bottomShade = new LinearGradient(0, height*.3f, 0, height,
+                    new int[]{0x00101419,0x66101419,0xF7101419}, stops, Shader.TileMode.CLAMP);
+        }
         private float touchY, startScroll; private boolean dragging;
         SearchPage() { super(SearchActivity.this); setWillNotDraw(false); setFocusable(true); setFocusableInTouchMode(true); setClipChildren(true); }
         @Override protected void onMeasure(int width, int height) {
@@ -443,18 +466,16 @@ public final class SearchActivity extends Activity {
             if (query != null) query.measure(MeasureSpec.makeMeasureSpec(Math.round(1620*scale), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(Math.round(88*scale), MeasureSpec.EXACTLY));
         }
         @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-            if (query != null) { int x = Math.round(195*scale), y = Math.round((80-scroll)*scale); query.layout(x, y, x+query.getMeasuredWidth(), y+query.getMeasuredHeight()); }
+            if (query != null) { int x = Math.round(195*scale), y = Math.round(80*scale); query.setTranslationY(-scroll * scale); query.layout(x, y, x+query.getMeasuredWidth(), y+query.getMeasuredHeight()); }
         }
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c); paint.setShader(null); paint.setAlpha(255); scratch.set(0, 0, getWidth(), getHeight());
             c.drawBitmap(backdrop, null, scratch, paint);
             if (detail != null) {
                 Bitmap image = images.poster(detailArt); if (image != null) rounded.draw(c, image, scratch, 0);
-                paint.setShader(new LinearGradient(0, 0, getWidth(), 0,
-                        new int[]{0x99101419,0x18101419,0xD9101419}, new float[]{0,.55f,1}, Shader.TileMode.CLAMP));
+                paint.setShader(sideShade);
                 c.drawRect(scratch, paint);
-                paint.setShader(new LinearGradient(0, getHeight() * .3f, 0, getHeight(),
-                        new int[]{0x00101419,0x66101419,0xF7101419}, new float[]{0,.55f,1}, Shader.TileMode.CLAMP));
+                paint.setShader(bottomShade);
                 c.drawRect(scratch, paint); paint.setShader(null);
             }
             int saved = c.save(); c.clipRect(0, 0, getWidth(), getHeight()); c.scale(scale, scale); c.translate(0, -scroll);
@@ -463,9 +484,9 @@ public final class SearchActivity extends Activity {
             if (detail == null) {
                 Symbols.draw(SearchActivity.this, c, "search", 125, 124, 48, muted());
                 paint.setColor(night ? 0x35FFFFFF : 0x351D1D1F); c.drawRect(80,resultsTop-110,1840,resultsTop-109,paint);
-                boolean empty = query.getText().toString().trim().isEmpty();
+                boolean empty = displayed == trending;
                 if (empty) {
-                    int[] titles = {R.string.search_trending, R.string.search_now_playing, R.string.search_popular_tv, R.string.search_top_movies};
+                    int[] titles = sectionTitles;
                     for (int n = 0; n < sectionTops.size(); n++) label(c, text(titles[sectionIds.get(n)]), 80, sectionTops.get(n)-33, 30, muted());
                 } else label(c, text(R.string.search_titles), 80, resultsTop-33, 30, muted());
                 if (!empty && matches.isEmpty()) label(c, !problem.isEmpty() ? problem : text(query.length() < 3 ? R.string.search_minimum : R.string.search_loading), 80, resultsTop+40, 28, muted());
@@ -475,7 +496,7 @@ public final class SearchActivity extends Activity {
                     Target target = targets.get(i); if (target.bounds.bottom < scroll-90 || target.bounds.top > scroll+getHeight()/scale+90) continue;
                     if (target.poster < 0) capsule(c, target, focus.get(i).value);
                     else {
-                        Recs.Pick pick = picks().get(target.poster); scratch.set(target.bounds.left, target.bounds.top, target.bounds.right, target.bounds.top+390);
+                        Recs.Pick pick = displayed.get(target.poster); scratch.set(target.bounds.left, target.bounds.top, target.bounds.right, target.bounds.top+390);
                         posters.draw(c, pick, scratch, focus.get(i).value, target.poster, images.poster(pick.poster));
                     }
                 }

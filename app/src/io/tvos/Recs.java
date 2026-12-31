@@ -327,8 +327,15 @@ final class Recs {
         return p.kind + ":" + p.id;
     }
 
+    private final java.util.concurrent.atomic.AtomicBoolean notificationPending = new java.util.concurrent.atomic.AtomicBoolean();
+
     private void notifyListeners() {
-        main.post(() -> { for (Listener l : new ArrayList<>(listeners)) l.onRecs(); });
+        // A batch of poster completions needs just one rebuild of the visible rows.
+        if (!notificationPending.compareAndSet(false, true)) return;
+        main.post(() -> {
+            notificationPending.set(false);
+            for (Listener l : new ArrayList<>(listeners)) l.onRecs();
+        });
     }
 
     // MARK: - TMDB

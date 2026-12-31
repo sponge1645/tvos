@@ -33,8 +33,8 @@ final class BackdropCache {
     private final Map<String, Backdrop> images = new LinkedHashMap<>(16, 0.75f, true);   // access-order LRU: visible artwork survives
     private final java.util.Set<String> pending = new java.util.HashSet<>();
     Backdrop backdrop(Pick p) {
-        if (p == null || p.backdrop == null) return null;
-        final String key = p.backdrop;    // the details may swap the image midway
+        final String key = p == null ? null : p.backdrop;
+        if (key == null || key.isEmpty()) return null;    // the details may swap the image midway
         synchronized (images) {
             Backdrop b = images.get(key);
             if (b != null) return b;
@@ -42,7 +42,7 @@ final class BackdropCache {
         }
         io.execute(() -> {
             try {
-                loadImage(p);
+                if (key.equals(p.backdrop)) loadImage(p, key);
             } finally {
                 synchronized (images) { pending.remove(key); }
             }
@@ -50,21 +50,30 @@ final class BackdropCache {
         return null;
     }
     boolean hasImage(Pick p) {
-        return p.backdrop != null && imageFile(p).isFile() && imageFile(p).length() > 0;
+        String key = p.backdrop;
+        if (key == null || key.isEmpty()) return false;
+        File file = fileFor(key);
+        return file.isFile() && file.length() > 0;
     }
     File imageFile(Pick p) {
-        return new File(new File(context.getCacheDir(), "recs"), p.backdrop.replace("/", ""));
+        return fileFor(p.backdrop);
+    }
+    private File fileFor(String key) {
+        return new File(new File(context.getCacheDir(), "recs"), key.replace("/", ""));
     }
     void setLight(boolean value) {
         if (value == light) return;
-        light = value;
         synchronized (images) {
+            light = value;
             images.clear();
         }
     }
     void download(Pick p) throws IOException {
-        if (p.backdrop == null || p.backdrop.isEmpty()) return;
-        File f = imageFile(p);
+        downloadKey(p.backdrop);
+    }
+    private void downloadKey(String key) throws IOException {
+        if (key == null || key.isEmpty()) return;
+        File f = fileFor(key);
         if (f.isFile() && f.length() > 0) {
             f.setLastModified(System.currentTimeMillis());
             if (!checkedDisk) { prune(f.getParentFile()); checkedDisk = true; }
@@ -73,7 +82,7 @@ final class BackdropCache {
         //noinspection ResultOfMethodCallIgnored
         f.getParentFile().mkdirs();
         File part = File.createTempFile("backdrop-", ".part", f.getParentFile());
-        HttpURLConnection c = (HttpURLConnection) new URL(IMAGES + p.backdrop).openConnection();
+        HttpURLConnection c = (HttpURLConnection) new URL(IMAGES + key).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(20000);
         try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part)) {
@@ -96,13 +105,14 @@ final class BackdropCache {
         if (!part.renameTo(f)) { part.delete(); throw new IOException("couldn't save the image"); }
         prune(f.getParentFile()); checkedDisk = true;
     }
-    private void loadImage(Pick p) {
+    private void loadImage(Pick p, String key) {
         synchronized (images) {
-            if (images.containsKey(p.backdrop)) return;
+            if (images.containsKey(key)) return;
         }
-        File f = imageFile(p);
+        File f = fileFor(key);
         try {
-            download(p);
+            downloadKey(key);
+            if (!key.equals(p.backdrop)) return;
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(f.getPath(), bounds);
@@ -113,12 +123,11 @@ final class BackdropCache {
             while (bounds.outWidth/opts.inSampleSize > Backdrop.W || bounds.outHeight/opts.inSampleSize > 1080) opts.inSampleSize *= 2;
             Bitmap b = BitmapFactory.decodeFile(f.getPath(), opts);
             if (b == null) throw new IOException("unreadable image");
-            AppLog.w("backdrop \u201c" + p.title + "\u201d: " + bounds.outWidth + "×" + bounds.outHeight);
             boolean forLight = light;
             Backdrop backdrop = Backdrop.make(b, forLight);
-            if (forLight != light) return;   // the design changed midway: this one is stale
             synchronized (images) {
-                images.put(p.backdrop, backdrop);
+                if (forLight != light || !key.equals(p.backdrop)) return;
+                images.put(key, backdrop);
                 // Keep the first three New Releases backdrops resident while browsing far to the right.
                 // Otherwise returning to the beginning flashes blank cards during disk decode.
                 // Evict other LRU entries first, retaining the same overall memory cap.

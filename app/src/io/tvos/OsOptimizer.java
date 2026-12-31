@@ -118,7 +118,12 @@ final class OsOptimizer {
         long bytes = 0;
         int measured = 0;
         boolean other = false;
-        for (ApplicationInfo item : app.getPackageManager().getInstalledApplications(0)) {
+        // Without usage access only our own UID is readable. Avoid a Binder
+        // exception per installed package on restricted Android TV builds.
+        List<ApplicationInfo> candidates = StorageApps.usageAllowed(app)
+                ? app.getPackageManager().getInstalledApplications(0)
+                : java.util.Collections.singletonList(app.getApplicationInfo());
+        for (ApplicationInfo item : candidates) {
             if (item.storageUuid != null && !StorageManager.UUID_DEFAULT.equals(item.storageUuid)) continue;
             if (!seen.add(item.uid)) continue;
             try {
@@ -299,12 +304,15 @@ final class OsOptimizer {
     private Runnable chooseApp() {
         PackageManager pm = app.getPackageManager();
         List<PackageInfo> apps = new ArrayList<>();
-        for (PackageInfo p : pm.getInstalledPackages(FLAGS)) if (eligible(p)) apps.add(p);
-        apps.sort((a,b) -> a.applicationInfo.loadLabel(pm).toString().compareToIgnoreCase(
-                b.applicationInfo.loadLabel(pm).toString()));
+        java.util.Map<String,String> labels = new java.util.HashMap<>();
+        for (PackageInfo p : pm.getInstalledPackages(FLAGS)) {
+            if (!eligible(p)) continue;
+            apps.add(p);
+            labels.put(p.packageName, p.applicationInfo.loadLabel(pm) + "  ·  " + p.packageName);
+        }
+        apps.sort((a,b) -> labels.get(a.packageName).compareToIgnoreCase(labels.get(b.packageName)));
         String[] names = new String[apps.size()];
-        for (int i = 0; i < names.length; i++) names[i] = apps.get(i).applicationInfo.loadLabel(pm)
-                + "  ·  " + apps.get(i).packageName;
+        for (int i = 0; i < names.length; i++) names[i] = labels.get(apps.get(i).packageName);
         return () -> {
             if (!active()) return;
             if (names.length == 0) { status = text(R.string.opt_empty); return; }

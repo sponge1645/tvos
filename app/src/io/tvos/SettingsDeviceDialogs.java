@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 final class SettingsDeviceDialogs {
     private final Activity activity;
     private final Runnable changed;
+    private boolean clearing;
 
     SettingsDeviceDialogs(Activity activity, Runnable changed) {
         this.activity = activity;
@@ -33,17 +34,29 @@ final class SettingsDeviceDialogs {
     }
 
     void confirmClearCache() {
+        if (clearing) return;
         new AlertDialog.Builder(activity)
                 .setTitle(AppStrings.get(R.string.settings_clear_cache_confirmation))
                 .setMessage(AppStrings.get(R.string.settings_temporary_posters_images_and_screensaver_cache_will_be_deleted_se))
                 .setNegativeButton(AppStrings.get(R.string.settings_cancel), null)
                 .setPositiveButton(AppStrings.get(R.string.settings_clear), (dialog, which) -> {
-                    boolean ok = deleteCacheContents(activity.getCacheDir());
-                    java.io.File external = activity.getExternalCacheDir();
-                    if (external != null) ok &= deleteCacheContents(external);
-                    android.widget.Toast.makeText(activity,
-                            ok ? AppStrings.get(R.string.settings_cache_cleared) : AppStrings.get(R.string.settings_some_cache_could_not_be_cleared),
-                            android.widget.Toast.LENGTH_SHORT).show();
+                    if (clearing) return;
+                    clearing = true;
+                    OsOptimizer.WORK.execute(() -> {
+                        boolean ok;
+                        try {
+                            ok = deleteCacheContents(activity.getCacheDir());
+                            java.io.File external = activity.getExternalCacheDir();
+                            if (external != null) ok &= deleteCacheContents(external);
+                        } catch (RuntimeException unavailable) { ok = false; }
+                        int message = ok ? R.string.settings_cache_cleared : R.string.settings_some_cache_could_not_be_cleared;
+                        activity.runOnUiThread(() -> {
+                            clearing = false;
+                            if (!activity.isFinishing() && !activity.isDestroyed())
+                                android.widget.Toast.makeText(activity, AppStrings.get(message),
+                                        android.widget.Toast.LENGTH_SHORT).show();
+                        });
+                    });
                 }).show();
     }
 

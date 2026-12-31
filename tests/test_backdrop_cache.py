@@ -26,6 +26,10 @@ public class BackdropHarness {
   cache.retain(Collections.singleton("/image0"));check(images.size()==1&&images.containsKey("/image0"),"trim retains requested backgrounds");
   cache.setLight(true);Backdrop.hook=()->cache.setLight(false);int before=notices[0];cache.backdrop(pick(5));worker.drain();Backdrop.hook=null;check(images.isEmpty()&&notices[0]==before,"theme change during preparation rejects stale result");
   BitmapFactory.bad=true;cache.backdrop(pick(6));worker.drain();check(!cache.hasImage(pick(6)),"unreadable original is deleted");BitmapFactory.bad=false;cache.backdrop(pick(6));worker.drain();check(images.containsKey("/image6"),"failed pending path can be retried");
+  Pick swapped=pick(8);Backdrop.hook=()->swapped.backdrop="/image9";
+  before=notices[0];cache.backdrop(swapped);worker.drain();Backdrop.hook=null;
+  check(!images.containsKey("/image9")&&notices[0]==before,"stale decode cannot poison the new path");
+  cache.backdrop(swapped);worker.drain();check(images.containsKey("/image9"),"replacement can load normally");
   Pick downloaded=pick(99);cache.download(downloaded);check(cache.hasImage(downloaded)&&cache.imageFile(downloaded).length()==2&&Connection.closed>0,"original network download completes and disconnects");
   Connection.fail=true;try{cache.download(pick(100));throw new AssertionError("failure expected");}catch(IOException expected){}check(!new File(new File(root,"recs"),"image100.part").exists(),"failed download removes partial file");Connection.fail=false;
   File dir=new File(root,"recs");File stale=new File(dir,"stale.part");Files.write(stale.toPath(),new byte[]{1});stale.setLastModified(1);for(int i=200;i<260;i++)fixture(root,pick(i));cache.download(pick(300));check(!stale.exists()&&dir.listFiles((d,n)->!n.endsWith(".part")).length==48,"disk pruning removes stale partials and keeps 48 originals within byte budget");
