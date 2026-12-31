@@ -98,6 +98,12 @@ public final class PosterCache {
         scheduleRetry();
     }
 
+    static void ensureDirectory(File dir) throws IOException {
+        // Home and Search may both start with an empty cache after cleanup.
+        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory())
+            throw new IOException("Cannot create poster cache");
+    }
+
     private void scheduleRetry() {
         synchronized (posters) {
             if (retryScheduled || !visibleFailure()) return;
@@ -148,7 +154,7 @@ public final class PosterCache {
             try {
                 if (!posterWanted(path)) { abandoned = true; return; }
                 File dir = new File(context.getCacheDir(), "tmdb-posters");
-                if (!dir.exists() && !dir.mkdirs()) throw new IOException("Cannot create poster cache");
+                ensureDirectory(dir);
                 File f = new File(dir, cacheName(path));
                 boolean downloaded = false;
                 if (!f.isFile() || f.length() == 0) {

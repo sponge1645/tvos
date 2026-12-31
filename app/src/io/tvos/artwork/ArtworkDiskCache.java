@@ -18,7 +18,11 @@ public final class ArtworkDiskCache {
             } else { total += file.length(); count++; }
         }
         if (total <= maxBytes && count <= maxFiles) return;
-        Arrays.sort(files, (a,b) -> Long.compare(a.lastModified(), b.lastModified()));
+        // Snapshot once: other workers touch files during a trim. Reading timestamps
+        // inside the comparator can violate the sort contract and repeats filesystem calls.
+        java.util.Map<File,Long> modified = new java.util.HashMap<>();
+        for (File file : files) modified.put(file, file.lastModified());
+        Arrays.sort(files, (a,b) -> Long.compare(modified.get(a), modified.get(b)));
         for (File file : files) {
             if (total <= maxBytes && count <= maxFiles) break;
             if (!file.isFile() || file.getName().endsWith(".part")) continue;

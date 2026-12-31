@@ -29,7 +29,7 @@ tests='''
   Files.write(new File(dir,path.replace("/", "")).toPath(),new byte[]{1});
  }
  static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}
- public static void main(String[] args)throws Exception {
+ public static void main(String[] args)throws Exception {\n  io.tvos.artwork.DirectoryRace.verify();
   URL.setURLStreamHandlerFactory(protocol->new URLStreamHandler(){protected URLConnection openConnection(URL url){return new Fake(url);}});
   check(PosterCache.imageUrl("https://cdn.example/poster.jpg?x=1").equals("https://cdn.example/poster.jpg?x=1"),"external poster URL is not prefixed with TMDB");
   check(PosterCache.imageUrl("/poster.jpg").equals("https://image.tmdb.org/t/p/w500/poster.jpg"),"TMDB paths unchanged");
@@ -121,6 +121,24 @@ tests='''
 }
 '''
 
+sources['io/tvos/artwork/DirectoryRace.java']='''package io.tvos.artwork;
+import java.io.*;
+public class DirectoryRace {
+ public static void verify() throws IOException {
+  File concurrent = new File("race") {
+   boolean ready;
+   public boolean isDirectory(){return ready;}
+   public boolean mkdirs(){ready=true;return false;}
+  };
+  PosterCache.ensureDirectory(concurrent);
+  File blocked = new File("blocked") {
+   public boolean isDirectory(){return false;}
+   public boolean mkdirs(){return false;}
+  };
+  try {PosterCache.ensureDirectory(blocked);throw new AssertionError("unwritable path accepted");}
+  catch(IOException expected){}
+ }
+}'''
 sources['io/tvos/PosterHarness.java']=harness+tests
 sources['io/tvos/artwork/PosterCache.java']=Path('app/src/io/tvos/artwork/PosterCache.java').read_text()
 sources['io/tvos/artwork/ArtworkDiskCache.java']=Path('app/src/io/tvos/artwork/ArtworkDiskCache.java').read_text()
