@@ -44,14 +44,14 @@ final class DockBackdrop {
     private Runnable prefetch;
     private int plan;
 
-    void neighbors(String first, String second) {
+    void neighbors(String first, String second, int capacity) {
         clearWarm();
         int ticket = plan;
         int token = generation;
         String a = bundled(first), b = bundled(second), current = bundled(focused);
         if (a == null && b == null) return;
         prefetch = () -> LOCAL.execute(() -> {
-            int remaining = HomePerformance.tier(context) == 4 ? 2 : 1;
+            int remaining = capacity;
             String preparedFile = null;
             for (String file : new String[]{a, b}) {
                 if (token != generation || remaining == 0) return;

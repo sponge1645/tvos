@@ -707,7 +707,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             dockBackdrop.focus(pkg);
             if (moved) {
                 int step = direction < 0 ? -1 : 1;
-                dockBackdrop.neighbors(neighborPackage(dock.index + step), neighborPackage(dock.index - step));
+                dockBackdrop.neighbors(neighborPackage(dock.index + step), neighborPackage(dock.index - step),
+                        HomePerformance.tier(activity) == 4 ? 2 : 1);
             }
         }
     }

@@ -13,11 +13,12 @@ harness='''import java.util.*;import java.net.HttpURLConnection;public class Doc
  static class Artwork {String title="Ready";Object logo;} java.net.HttpURLConnection activeConnection;static final java.util.concurrent.Executor CANCEL=Runnable::run; final Handler main=new Handler();final Runnable load=()->{},rotate=()->{};final Map<String,Rotation> rotations=new HashMap<>();int generation;Runnable pendingLoading;String focused,cachedPackage;Artwork cached;final Map<String,Artwork> warm=new HashMap<>();void clearWarm(){warm.clear();}List<Artwork> results=new ArrayList<>();java.util.function.Consumer<Artwork> changed=results::add;
  METHODS
  static class HomeFocus {
+ static class HomePerformance {static int tier(Object c){return 2;}} Object activity;
  static final int Z_SHELF=1;boolean running=true;static class DrawerState {boolean open;}final DrawerState drawer=new DrawerState();int zone=Z_SHELF,backdropDockIndex=-1,backdropDirection;String backdropFocus;
  static class Context {static final int MODE_PRIVATE=0;boolean getBoolean(String k,boolean d){return false;}Context getSharedPreferences(String n,int m){return this;}}Context getContext(){return new Context();}static class DockContinue {static final String KEY="dock_continue";boolean visible;Object shown;void hide(){visible=false;}void show(Object p){visible=true;shown=p;}}DockContinue dockContinue=new DockContinue();static class Watching {Object forSource(String s){return s;}}Watching watching=new Watching();static class WatchingSources {static String id(String s){return "watch.kino".equals(s)?"kinopub":"top.rootu.lampa".equals(s)?"lampa":"com.seena.app".equals(s)?"seena":s;} }
  static class Prefs {static boolean resume;static boolean homeContinue(){return resume;}static int count;static boolean homeCollection(){return count!=0;}static int categoryCount(){return count;}}
  static class HomeApps {static final int APP=0,SETTINGS=4,ANDROID_SETTINGS=5;static class Item {int kind;String pkg;Item(String p){pkg=p;}}}
- static class Dock {String pkg;int calls,pauses;void neighbors(String a,String b){}void focus(String p){pkg=p;calls++;}void pause(){pauses++;}}
+ static class Dock {String pkg;int calls,pauses;void neighbors(String a,String b,int capacity){}void focus(String p){pkg=p;calls++;}void pause(){pauses++;}}
  Dock dockBackdrop=new Dock();static class DockState {int index;List<HomeApps.Item> items=Arrays.asList(new HomeApps.Item("watch.kino"),new HomeApps.Item("top.rootu.lampa"),new HomeApps.Item("com.seena.app"));}final DockState dock=new DockState();static class Grid {boolean open;}final Grid grid=new Grid();
  HOST
  }
