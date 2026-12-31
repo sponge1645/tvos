@@ -10,7 +10,7 @@ public class BindingHarness {
  Object getContext(){return this;}boolean lightSettings(){return true;}
  static class Symbols {static float width(Object c,String name,float size){return size;}static void draw(Object context,Canvas c,String name,float x,float y,float size,int color){}}
 
- static class Optimizer {boolean pending(int row){return row==3;}}
+ static class Optimizer {String value(int row){return "";}boolean pending(int row){return row==3;}}
  final Optimizer optimizer=new Optimizer();
  boolean pending;boolean storagePending(){return pending;}
  boolean running=true,reduced;int frames;boolean localFlag(String key){return reduced;}void postInvalidateDelayed(long d){check(d==80,"spinner frame delay");frames++;}

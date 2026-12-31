@@ -637,7 +637,7 @@ public class SettingsActivity extends Activity {
                 int i = SettingsListRenderer.paintRow(pass, 0, labels.length, focus);
                 SettingsListRenderer.menuBounds(rowRect, i, rowLayout(), mainScroll.value, k);
                 if (screen == APPS_DOWNLOADS) rowRect.offset(0, ((DownloadGroups.position(i) - i) * 84 + DownloadGroups.TOP_INSET) * k);
-                SettingsListRenderer.Row row = prepareRow(i, labels[i], values[i]);
+                SettingsListRenderer.Row row = prepareRow(i, labels[i], screen == OPTIMIZE ? optimizer.value(i) : values[i]);
                 row.kind = selection ? Kind.PICKER : screen == ABOUT && i != 0 ? Kind.DETAIL : Kind.NORMAL;
                 row.disabled = (screen == CITY && i == 1 && Prefs.automaticRegion())
                         || (screen == HOME_SCREEN && (i == 1 ? Prefs.homeCollection() : i == 2 && !Prefs.homeCollection()))

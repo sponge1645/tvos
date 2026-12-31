@@ -24,8 +24,9 @@ import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
 
 final class OsOptimizer {
-    private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
+    static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private final Activity host;
+    private final DeviceTuning tuning;
     private final Context app;
     private final Runnable redraw;
     private final BooleanSupplier visible;
@@ -38,6 +39,7 @@ final class OsOptimizer {
 
     OsOptimizer(Activity activity, Runnable changed, BooleanSupplier active) {
         host = activity;
+        tuning = new DeviceTuning(activity);
         app = activity.getApplicationContext();
         redraw = changed;
         visible = active;
@@ -102,7 +104,7 @@ final class OsOptimizer {
         });
     }
 
-    void refresh() { submit(3, () -> measure("")); }
+    void refresh() { submit(3, () -> { tuning.retry(); return measure(""); }); }
 
     private StatFs storage() { return new StatFs(app.getDataDir().getPath()); }
 
@@ -136,12 +138,13 @@ final class OsOptimizer {
             cache = cacheText;
             cacheTitle = title;
             ram = memory;
-            status = note;
+            status = tuning.failed() && message.isEmpty() ? text(R.string.opt_check) : note;
         };
     }
 
     void activate(int row) {
         if (busy >= 0 || !active()) return;
+        if (row >= 4) { advanced(row); return; }
         if (row == 3) {
             if (cacheTitle == R.string.opt_local) {
                 new AlertDialog.Builder(host).setTitle(text(R.string.opt_scan))
@@ -163,6 +166,79 @@ final class OsOptimizer {
         confirm(text(clean ? R.string.settings_clear_cache : R.string.opt_kill),
                 text(clean ? R.string.opt_clean_help : R.string.opt_kill_help),
                 () -> submit(row, () -> maintain(clean)));
+    }
+
+    String value(int row) {
+        if (row == 4) return text(tuning.quiet() ? R.string.opt_on : R.string.opt_off);
+        if (row == 5) return limitLabel(tuning.limit());
+        return "";
+    }
+
+    private String limitLabel(int index) {
+        if (index == 0) return text(R.string.opt_default);
+        boolean ru = AppLanguage.current() == AppLanguage.RUSSIAN;
+        return index == 3 ? (ru ? "1 МБ" : "1 MB") : (DeviceTuning.LIMITS[index]/1024) + (ru ? " КБ" : " KB");
+    }
+
+    private void advanced(int row) {
+        if (row == 4) {
+            int choice = tuning.quiet() ? 0 : 1;
+            confirm(text(R.string.opt_quiet), text(choice == 0 ? R.string.opt_disable : R.string.opt_quiet_help),
+                    () -> applyLogs(true, choice));
+        } else if (row == 5) {
+            String[] labels = new String[DeviceTuning.LIMITS.length];
+            for (int i = 0; i < labels.length; i++)
+                labels[i] = (i == tuning.limit() ? "✓  " : "") + limitLabel(i);
+            new AlertDialog.Builder(host).setTitle(text(R.string.opt_size))
+                    .setItems(labels, (d,i) -> applyLogs(false, i))
+                    .setNegativeButton(text(R.string.settings_cancel), null).show();
+        } else if (row == 6) submit(6, this::services);
+        else if (row == 7) confirm(text(R.string.opt_undo), text(R.string.opt_undo_help),
+                () -> submit(7, () -> {
+                    try (Adb adb = connect()) { return outcome(tuning.restore(adb)); }
+                }));
+    }
+
+    private Runnable outcome(boolean ok) {
+        return () -> status = text(ok ? R.string.opt_done : R.string.opt_fail);
+    }
+
+    private void applyLogs(boolean tags, int choice) {
+        submit(tags ? 4 : 5, () -> {
+            try (Adb adb = connect()) {
+                tuning.logs(adb, tags, choice);
+                return outcome(true);
+            }
+        });
+    }
+
+    private Runnable services() throws Exception {
+        List<DeviceTuning.Service> items = new ArrayList<>();
+        List<Integer> states = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (DeviceTuning.Service s : DeviceTuning.Service.values()) {
+            int state = tuning.state(s);
+            if (state < 0) continue;
+            items.add(s);
+            states.add(state);
+            labels.add(tuning.label(s) + "  ·  " + text(state <= 1 ? R.string.opt_on : R.string.opt_off));
+        }
+        return () -> {
+            if (!active()) return;
+            if (items.isEmpty()) { status = text(R.string.opt_empty); return; }
+            new AlertDialog.Builder(host).setTitle(text(R.string.opt_services))
+                    .setItems(labels.toArray(new String[0]), (d,i) -> {
+                        DeviceTuning.Service s = items.get(i);
+                        int mode = states.get(i);
+                        confirm(text(mode <= 1 ? R.string.opt_disable : R.string.opt_enable),
+                                s.pkg + "\n\n" + text(s.help), () -> submit(6, () -> {
+                                    try (Adb adb = connect()) {
+                                        tuning.change(adb, s, mode, false);
+                                        return outcome(true);
+                                    }
+                                }));
+                    }).setNegativeButton(text(R.string.settings_cancel), null).show();
+        };
     }
 
     private void confirm(String title, String prompt, Runnable yes) {

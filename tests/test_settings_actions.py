@@ -80,7 +80,7 @@ public class ActionsTest {
   check(SettingsActions.activation(UPDATES,2,0,false,6,false)==SettingsActions.Action.NONE,"retired test row has no action");
   v=create(UPDATES,0);v.activate();check(v.updateRequested&&ActionView.events.indexOf("update:false")<ActionView.events.indexOf("on-update"),"update check order preserved");
   v=create(SYSTEM,4);v.activate();check(v.screen==OPTIMIZE&&ActionView.events.contains("scan"),"scan on entry");
-  for(int i=0;i<4;i++){v.focus=i;v.activate();check(ActionView.events.contains("opt-"+i),"optimizer action");}
+  for(int i=0;i<8;i++){v.focus=i;v.activate();check(ActionView.events.contains("opt-"+i),"optimizer action");}
   v=create(SYSTEM,3);v.activate();check(ActionView.events.contains("start:HomeActivity:3")&&ActionView.events.get(ActionView.events.size()-1).equals("finish"),"restart targets HomeActivity then closes Settings");
   v=create(MENU_BUTTONS,6);v.vpnFlag=false;v.activate();check(!ActionView.events.contains("load-apps"),"hidden VPN app cannot open picker");
   v=create(MENU_BUTTONS,6);v.vpnFlag=true;v.activate();check(v.screen==PICKER&&v.picker.kind==PICK_VPN&&!ActionView.events.contains("load-apps"),"enabled VPN opens fixed picker without app scan");

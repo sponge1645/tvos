@@ -26,4 +26,27 @@
     <string name="opt_local_clean">Clear only the tvOS image and screensaver cache without ADB?</string>
     <string name="opt_error">Measurement unavailable</string>
     <string name="opt_access">Open Usage Access</string>
+    <string name="opt_quiet">Reduce logging</string>
+    <string name="opt_size">Log buffer size</string>
+    <string name="opt_services">System services</string>
+    <string name="opt_undo">Restore settings</string>
+    <string name="opt_quiet_help">Keep warnings and errors for ACodec and MediaCodec. Reapply at startup via ADB.</string>
+    <string name="opt_size_help">Limit each of main, system and events. Older entries may be lost. Applied at startup via ADB.</string>
+    <string name="opt_services_help">Select a component to review what changes before turning it on or off.</string>
+    <string name="opt_undo_help">Restore log settings and system services changed here. Deleted logs cannot be recovered.</string>
+    <string name="opt_default">Default</string>
+    <string name="opt_on">On</string>
+    <string name="opt_off">Off</string>
+    <string name="opt_enable">Enable</string>
+    <string name="opt_disable">Disable</string>
+    <string name="opt_analytics">Xiaomi analytics</string>
+    <string name="opt_stats">Xiaomi statistics</string>
+    <string name="opt_reports">Google TV bug reports</string>
+    <string name="opt_telemetry">Disabling may stop diagnostic reports from this component.</string>
+    <string name="opt_cast">Disabling stops Google Cast reception.</string>
+    <string name="opt_assistant">Disabling may stop voice search and the assistant button.</string>
+    <string name="opt_patch">Disabling removes PatchWall and may affect its remote button.</string>
+    <string name="opt_rec">Disabling may remove recommendations from the Android TV home screen.</string>
+    <string name="opt_fail">Could not apply all changes. Try Restore settings.</string>
+    <string name="opt_check">Check ADB and reapply log settings</string>
 </resources>

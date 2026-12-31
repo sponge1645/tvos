@@ -77,7 +77,9 @@ final class SettingsContent {
             case SYSTEM: return new String[] {AppStrings.get(R.string.settings_software_updates, language), AppStrings.get(R.string.settings_reset, language), AppStrings.get(R.string.settings_default_launcher, language), AppStrings.get(R.string.settings_restart_tvos, language), AppStrings.get(R.string.opt_title, language)};
             case OPTIMIZE: return new String[] {AppStrings.get(R.string.settings_clear_cache, language),
                     AppStrings.get(R.string.opt_kill, language), AppStrings.get(R.string.opt_apps, language),
-                    AppStrings.get(R.string.opt_scan, language)};
+                    AppStrings.get(R.string.opt_scan, language), AppStrings.get(R.string.opt_quiet, language),
+                    AppStrings.get(R.string.opt_size, language), AppStrings.get(R.string.opt_services, language),
+                    AppStrings.get(R.string.opt_undo, language)};
             case RESET: return new String[] {AppStrings.get(R.string.settings_clear_cache, language), AppStrings.get(R.string.settings_reset_tvos, language)};
             case TOP_PANEL: return new String[] {AppStrings.get(R.string.settings_home_screen, language), AppStrings.get(R.string.settings_buttons, language), AppStrings.get(R.string.settings_date, language), AppStrings.get(R.string.settings_weather, language)};
             case APPS_DOWNLOADS: return new String[] {AppStrings.get(R.string.settings_download_airplay, language), AppStrings.get(R.string.settings_download_apple_music, language), AppStrings.get(R.string.settings_download_tizentube, language), AppStrings.get(R.string.settings_download_incy, language), AppStrings.get(R.string.settings_download_happ, language), AppStrings.get(R.string.settings_download_seena, language), AppStrings.get(R.string.settings_download_lampa, language), AppStrings.get(R.string.settings_download_kinopub, language), AppStrings.get(R.string.settings_download_zonafree, language)};
@@ -152,7 +154,9 @@ final class SettingsContent {
                 break;
             case SYSTEM: return focus == 4 ? AppStrings.get(R.string.opt_intro, language) : null;
             case OPTIMIZE: return AppStrings.get(focus == 0 ? R.string.opt_clean_help : focus == 1 ?
-                    R.string.opt_kill_help : focus == 2 ? R.string.opt_apps_help : R.string.opt_scan_help, language);
+                    R.string.opt_kill_help : focus == 2 ? R.string.opt_apps_help : focus == 3 ? R.string.opt_scan_help :
+                    focus == 4 ? R.string.opt_quiet_help : focus == 5 ? R.string.opt_size_help :
+                    focus == 6 ? R.string.opt_services_help : R.string.opt_undo_help, language);
             case RESET:
                 info = AppStrings.get(R.string.settings_help_reset, language);
                 break;

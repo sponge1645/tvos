@@ -26,4 +26,27 @@
     <string name="opt_local_clean">Без ADB очистить только кеш изображений и заставок tvOS?</string>
     <string name="opt_error">Измерение недоступно</string>
     <string name="opt_access">Открыть настройки доступа</string>
+    <string name="opt_quiet">Сократить журналирование</string>
+    <string name="opt_size">Размер системных журналов</string>
+    <string name="opt_services">Системные службы</string>
+    <string name="opt_undo">Восстановить настройки</string>
+    <string name="opt_quiet_help">Для ACodec и MediaCodec останутся предупреждения и ошибки. Настройка применяется при загрузке через ADB.</string>
+    <string name="opt_size_help">Лимит для каждого журнала main, system и events. Старые записи могут исчезнуть. Лимит применяется и после перезагрузки через ADB.</string>
+    <string name="opt_services_help">Выбери компонент, чтобы узнать последствия его отключения или включения.</string>
+    <string name="opt_undo_help">Вернуть настройки журналов и системных служб, изменённые здесь. Удалённые записи журналов восстановить нельзя.</string>
+    <string name="opt_default">По умолчанию</string>
+    <string name="opt_on">Вкл.</string>
+    <string name="opt_off">Выкл.</string>
+    <string name="opt_enable">Включить</string>
+    <string name="opt_disable">Отключить</string>
+    <string name="opt_analytics">Аналитика Xiaomi</string>
+    <string name="opt_stats">Статистика Xiaomi</string>
+    <string name="opt_reports">Отчёты об ошибках Google TV</string>
+    <string name="opt_telemetry">При отключении компонент может перестать отправлять диагностические отчёты.</string>
+    <string name="opt_cast">При отключении телевизор перестанет принимать трансляции Google Cast.</string>
+    <string name="opt_assistant">При отключении могут перестать работать голосовой поиск и кнопка ассистента.</string>
+    <string name="opt_patch">При отключении PatchWall станет недоступен. Его кнопка на пульте может перестать работать.</string>
+    <string name="opt_rec">При отключении могут исчезнуть рекомендации на главном экране Android TV.</string>
+    <string name="opt_fail">Не всё применилось. Попробуй восстановить настройки.</string>
+    <string name="opt_check">Проверь ADB и повторно задай настройки журналов</string>
 </resources>
