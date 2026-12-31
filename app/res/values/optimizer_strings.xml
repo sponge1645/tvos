@@ -49,4 +49,7 @@
     <string name="opt_rec">Disabling may remove recommendations from the Android TV home screen.</string>
     <string name="opt_fail">Could not apply all changes. Try Restore settings.</string>
     <string name="opt_check">Check ADB and reapply log settings</string>
+    <string name="opt_limit_256">256 KB</string>
+    <string name="opt_limit_512">512 KB</string>
+    <string name="opt_limit_1">1 MB</string>
 </resources>

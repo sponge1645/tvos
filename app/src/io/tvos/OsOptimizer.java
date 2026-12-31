@@ -176,8 +176,7 @@ final class OsOptimizer {
 
     private String limitLabel(int index) {
         if (index == 0) return text(R.string.opt_default);
-        boolean ru = AppLanguage.current() == AppLanguage.RUSSIAN;
-        return index == 3 ? (ru ? "1 МБ" : "1 MB") : (DeviceTuning.LIMITS[index]/1024) + (ru ? " КБ" : " KB");
+        return text(index == 3 ? R.string.opt_limit_1 : index == 2 ? R.string.opt_limit_512 : R.string.opt_limit_256);
     }
 
     private void advanced(int row) {

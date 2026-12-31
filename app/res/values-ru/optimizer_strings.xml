@@ -49,4 +49,7 @@
     <string name="opt_rec">При отключении могут исчезнуть рекомендации на главном экране Android TV.</string>
     <string name="opt_fail">Не всё применилось. Попробуй восстановить настройки.</string>
     <string name="opt_check">Проверь ADB и повторно задай настройки журналов</string>
+    <string name="opt_limit_256">256 КБ</string>
+    <string name="opt_limit_512">512 КБ</string>
+    <string name="opt_limit_1">1 МБ</string>
 </resources>
