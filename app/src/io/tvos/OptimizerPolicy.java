@@ -17,7 +17,9 @@ final class OptimizerPolicy {
             return match.find() ? "" : value;
         }
         // RUN_ANY_IN_BACKGROUND defaults to allow on Android 9+.
-        return output.trim().equals("No operations.") ? "allow" : "";
+        String reply = output.replace("\r", "").trim();
+        return reply.equals("No operations.") || reply.equals("No operations.\nDefault mode: allow")
+                ? "allow" : "";
     }
 
     static String target(int user, String pkg) {

@@ -25,4 +25,5 @@
     <string name="opt_unknown">Безопасно изменить настройку не удалось</string>
     <string name="opt_local_clean">Без ADB очистить только кеш изображений и заставок tvOS?</string>
     <string name="opt_error">Измерение недоступно</string>
+    <string name="opt_access">Открыть настройки доступа</string>
 </resources>

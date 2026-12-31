@@ -142,7 +142,22 @@ final class OsOptimizer {
 
     void activate(int row) {
         if (busy >= 0 || !active()) return;
-        if (row == 3) { refresh(); return; }
+        if (row == 3) {
+            if (cacheTitle == R.string.opt_local) {
+                new AlertDialog.Builder(host).setTitle(text(R.string.opt_scan))
+                        .setMessage(text(R.string.opt_limited))
+                        .setNegativeButton(text(R.string.opt_scan), (d,i) -> refresh())
+                        .setPositiveButton(text(R.string.opt_access), (d,i) -> {
+                            try {
+                                host.startActivity(new android.content.Intent(
+                                        android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));
+                            } catch (RuntimeException unavailable) {
+                                refresh();
+                            }
+                        }).show();
+            } else refresh();
+            return;
+        }
         if (row == 2) { submit(2, this::chooseApp); return; }
         boolean clean = row == 0;
         confirm(text(clean ? R.string.settings_clear_cache : R.string.opt_kill),
@@ -166,15 +181,16 @@ final class OsOptimizer {
         String command = clean ? "pm trim-caches " + disk.getTotalBytes() : "am kill-all";
         try (Adb adb = connect()) {
             if (!adb.shell(command + " && echo TVOS_OK").trim().equals("TVOS_OK"))
-                return measure(text(R.string.opt_adb));
+                throw new java.io.IOException();
         } catch (Exception unavailable) {
             if (!clean) return measure(text(R.string.opt_adb));
             return () -> {
                 status = text(R.string.opt_adb);
                 confirm(text(R.string.settings_clear_cache), text(R.string.opt_local_clean),
                         () -> submit(0, () -> {
+                            long localBefore = storage().getAvailableBytes();
                             boolean ok = SettingsDeviceDialogs.deleteCacheContents(app.getCacheDir());
-                            return measure(ok ? delta(before) : text(R.string.settings_some_cache_could_not_be_cleared));
+                            return measure(ok ? delta(localBefore) : text(R.string.settings_some_cache_could_not_be_cleared));
                         }));
             };
         }

@@ -25,4 +25,5 @@
     <string name="opt_unknown">Cannot safely change this setting</string>
     <string name="opt_local_clean">Clear only the tvOS image and screensaver cache without ADB?</string>
     <string name="opt_error">Measurement unavailable</string>
+    <string name="opt_access">Open Usage Access</string>
 </resources>
