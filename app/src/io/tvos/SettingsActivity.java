@@ -8,6 +8,7 @@ import io.tvos.settings.SettingsDockEditor;
 import io.tvos.settings.SettingsBackground;
 import io.tvos.settings.SettingsTextRenderer;
 import io.tvos.settings.SettingsLogoRenderer;
+import io.tvos.settings.SettingsTileMotion;
 import io.tvos.settings.SettingsRowRenderer;
 import io.tvos.settings.SettingsListRenderer;
 import io.tvos.settings.SettingsListRenderer.Kind;
@@ -185,6 +186,8 @@ public class SettingsActivity extends Activity {
         private final SettingsPreferenceEditor preferenceEditor;
         private final SettingsDeviceDialogs deviceDialogs;
         private final OsOptimizer optimizer;
+        private long tileFrame;
+        private int tilePosition; // 0 = logo, 140 = transparent, 280 = statistics
         private final Spring[] pop = new Spring[12];
         private final List<String> appPkgs = new ArrayList<>(), appLabels = new ArrayList<>();
         // The list picker (the app of a remote button): what it shows, which one is in use, where we are.
@@ -481,10 +484,32 @@ public class SettingsActivity extends Activity {
             background.draw(c, w, h, lightSettings());
             pageTitle.setColor(lightSettings() ? 0xFF738190 : 0xFF5A676D);
             drawPageTitle(c, SystemClock.uptimeMillis());
-            if (screen == OPTIMIZE) optimizer.draw(c, k, lightSettings());
-            else icloudPanel.draw(c, k, lightSettings(), running && screen == DREAM_CHOICE && focus == 3, localFlag("reduce_motion"), logoRenderer);
+            drawLeftTile(c);
             listViewport.draw(c, listContent);
             drawTileDescription(c);
+        }
+
+        private void drawLeftTile(Canvas c) {
+            int target = screen == OPTIMIZE ? 280 : 0;
+            boolean reduce = localFlag("reduce_motion");
+            long now = SystemClock.uptimeMillis();
+            if (reduce) tilePosition = target;
+            if (tilePosition != target) {
+                int step = tileFrame == 0 ? 0 : (int)Math.min(280L, now - tileFrame);
+                tilePosition += Math.max(-step, Math.min(step, target - tilePosition));
+            }
+            tileFrame = tilePosition == target ? 0 : now;
+            if (tileFrame != 0) postInvalidateOnAnimation();
+            if (tilePosition == 0) {
+                icloudPanel.draw(c, k, lightSettings(), running && screen == DREAM_CHOICE && focus == 3, reduce, logoRenderer);
+                return;
+            }
+            boolean stats = tilePosition >= 140;
+            float opacity = stats ? SettingsTileMotion.in(tilePosition) : SettingsTileMotion.out(tilePosition);
+            int layer = opacity < 1 ? c.saveLayerAlpha(0, 0, 960*k, 1080*k, Math.round(255*opacity)) : -1;
+            if (stats) optimizer.draw(c, k, lightSettings());
+            else logoRenderer.draw(c, k, lightSettings(), Ui.displaySemibold);
+            if (layer >= 0) c.restoreToCount(layer);
         }
 
         /** Reset inherited selection before drawing either page of a menu transition. */
