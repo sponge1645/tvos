@@ -10,7 +10,7 @@ public class BindingHarness {
  Object getContext(){return this;}boolean lightSettings(){return true;}
  static class Symbols {static float width(Object c,String name,float size){return size;}static void draw(Object context,Canvas c,String name,float x,float y,float size,int color){}}
 
- static class Optimizer {String value(int row){return "";}boolean pending(int row){return row==3;}}
+ static class Optimizer {String value(int row){return "";}boolean pending(int row){return row==4;}}
  final Optimizer optimizer=new Optimizer();
  boolean pending;boolean storagePending(){return pending;}
  boolean running=true,reduced;int frames;boolean localFlag(String key){return reduced;}void postInvalidateDelayed(long d){check(d==80,"spinner frame delay");frames++;}
@@ -41,7 +41,7 @@ public class BindingHarness {
   v.k=k;v.menu(MAIN,10);v.focus=3;v.mainScroll.value=.5f;v.drawMenu(c);check(v.rows.size()==10&&v.rows.get(9).label.equals("Row3"),"menu binds focused row last");near(v.row("Row3").top,(189+3*84-42)*k);check(v.row("Row3").marker==Marker.CHEVRON&&v.row("Row3").inset==51,"menu arrow and inset");
   v.menu(ABOUT,8);v.focus=0;v.drawMenu(c);check(v.row("Row0").kind==Kind.NORMAL,"name actionable");near(v.row("Row0").right,1830*k);for(int i=1;i<8;i++){check(v.row("Row"+i).kind==Kind.DETAIL,"About detail binding");near(v.row("Row"+i).right,1824*k);}
   v.menu(CITY,2);Prefs.automatic=true;v.drawMenu(c);check(v.row("Row1").disabled&&v.row("Row1").fit&&v.row("Row1").marker==Marker.NONE,"automatic region disables manual row");Prefs.automatic=false;v.rows.clear();v.drawMenu(c);check(!v.row("Row1").disabled&&v.row("Row1").marker==Marker.CHEVRON&&v.row("Row1").inset==51,"manual region row restored");
-  v.menu(OPTIMIZE,4);v.drawMenu(c);check(v.row("Row3").marker==Marker.SPINNER&&v.row("Row2").marker==Marker.CHEVRON&&v.row("Row0").marker==Marker.NONE,"optimizer scan spinner and app list arrow");
+  v.menu(OPTIMIZE,10);v.drawMenu(c);check(v.row("Row4").marker==Marker.SPINNER&&v.row("Row3").marker==Marker.CHEVRON&&v.row("Row0").marker==Marker.NONE,"optimizer scan spinner and app list arrow");
   v.menu(UPDATES,2);v.updateProgress.active=true;v.drawMenu(c);check(v.row("Row0").marker==Marker.SPINNER&&v.row("Row0").inset==13&&v.row("Row1").marker==Marker.NONE,"only busy update action requests spinner");v.updateProgress.active=false;
   v.menu(LANGUAGE,2);v.drawMenu(c);for(Snap s:v.rows)check(!s.show&&s.kind==Kind.PICKER&&s.marker==(s.label.equals("Row1")?Marker.PICKER_CHECK:Marker.NONE),"language uses the same checkmark policy as region picker");
   for(int page:new int[]{THEME_CHOICE,TEMPERATURE_CHOICE,WEATHER_CHOICE,DREAM_CHOICE,SLIDESHOW_STYLE}){v.menu(page,(page==WEATHER_CHOICE||page==DREAM_CHOICE)?4:3);v.drawMenu(c);for(Snap s:v.rows)check(!s.show&&s.kind==Kind.PICKER&&s.marker==(s.label.equals("Row2")?Marker.PICKER_CHECK:Marker.NONE),"multi-option menu displays one check and no selected word");}

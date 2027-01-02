@@ -102,6 +102,8 @@ final class Adb implements Closeable {
                     adb.send(AUTH, AUTH_SIGNATURE, 0, sign(keys.getPrivate(), m.data));
                     signed = true;
                 } else if (!offeredKey) {
+                    // A read-only status poll must never trigger a pairing prompt.
+                    if (approvalMs < 0) throw new IOException("ADB authorization required");
                     // Unknown key: send the public one; the TV shows "Allow USB debugging?".
                     adb.send(AUTH, AUTH_RSAPUBLICKEY, 0, publicKeyBlob(keys.getPublic()));
                     offeredKey = true;

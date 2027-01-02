@@ -68,4 +68,21 @@
     <string name="ya_home_error">YaOS did not confirm the Home switch. Check the Home button and the selected launcher.</string>
     <string name="ya_home">Yandex Home</string>
     <string name="ya_home_help">Only available to disable when tvOS is the default Home. Yandex widgets and recommendations will be unavailable. Enabling does not select a launcher.</string>
+    <string name="ya_alice">Alice</string>
+    <string name="ya_alice_help">Voice commands and the assistant button may stop working.</string>
+    <string name="ya_live">Yandex Live TV</string>
+    <string name="ya_live_help">Live channels and TV listings may become unavailable.</string>
+    <string name="ya_daydream">Yandex screensaver</string>
+    <string name="ya_daydream_help">Select a different screensaver before disabling this one.</string>
+    <string name="ya_webplayer">Yandex web player</string>
+    <string name="ya_webplayer_help">Web video in Yandex apps may stop playing.</string>
+    <string name="ya_ytplayer">Yandex YouTube player</string>
+    <string name="ya_ytplayer_help">YouTube links in Yandex apps may stop playing.</string>
+    <string name="ya_videoplayer">Yandex video player</string>
+    <string name="ya_videoplayer_help">Video playback in apps using the built-in player may stop.</string>
+    <string name="opt_quick">Quick Optimization</string>
+    <string name="opt_quick_help">Trim caches and release idle processes via ADB. Apps may restart. Service settings stay unchanged.</string>
+    <string name="opt_zram">RAM used by ZRAM</string>
+    <string name="opt_cache_only">Cache request accepted. Could not release processes.</string>
+    <string name="opt_ram_only">Process cleanup requested. Cache cleanup failed.</string>
 </resources>

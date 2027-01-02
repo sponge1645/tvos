@@ -68,4 +68,21 @@
     <string name="ya_home_error">YaOS не подтвердила смену главного экрана. Проверь кнопку «Домой» и выбранный лаунчер.</string>
     <string name="ya_home">Домашний экран Яндекса</string>
     <string name="ya_home_help">Отключение доступно, когда tvOS выбран главным экраном. Виджеты и рекомендации Яндекса станут недоступны. Повторное включение не меняет выбор лаунчера.</string>
+    <string name="ya_alice">Алиса</string>
+    <string name="ya_alice_help">Голосовые команды и кнопка вызова Алисы могут перестать работать.</string>
+    <string name="ya_live">Яндекс Эфир</string>
+    <string name="ya_live_help">Эфирные каналы и телепрограмма могут стать недоступны.</string>
+    <string name="ya_daydream">Заставка Яндекса</string>
+    <string name="ya_daydream_help">Перед отключением выбери другую заставку.</string>
+    <string name="ya_webplayer">Веб-плеер Яндекса</string>
+    <string name="ya_webplayer_help">Видео с сайтов в приложениях Яндекса может перестать воспроизводиться.</string>
+    <string name="ya_ytplayer">YouTube-плеер Яндекса</string>
+    <string name="ya_ytplayer_help">Могут перестать открываться ссылки на YouTube в приложениях Яндекса.</string>
+    <string name="ya_videoplayer">Видеоплеер Яндекса</string>
+    <string name="ya_videoplayer_help">Может перестать работать видео в приложениях, использующих встроенный плеер.</string>
+    <string name="opt_quick">Быстрая оптимизация</string>
+    <string name="opt_quick_help">Очистить кеш и выгрузить неактивные процессы через ADB. Приложения могут запуститься снова. Настройки служб сохранятся.</string>
+    <string name="opt_zram">ОЗУ, занятая ZRAM</string>
+    <string name="opt_cache_only">Очистка кеша запрошена. Не удалось выгрузить процессы.</string>
+    <string name="opt_ram_only">Выгрузка процессов запрошена. Не удалось очистить кеш.</string>
 </resources>

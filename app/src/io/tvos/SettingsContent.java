@@ -75,7 +75,8 @@ final class SettingsContent {
             case WEATHER: return new String[] {AppStrings.get(R.string.settings_weather_view, language), AppStrings.get(R.string.settings_city, language), AppStrings.get(R.string.settings_temperature, language)};
             case UPDATES: return new String[] {AppStrings.get(R.string.settings_update_software, language), AppStrings.get(R.string.settings_automatically_update, language)};
             case SYSTEM: return new String[] {AppStrings.get(R.string.settings_software_updates, language), AppStrings.get(R.string.settings_reset, language), AppStrings.get(R.string.settings_default_launcher, language), AppStrings.get(R.string.settings_restart_tvos, language), AppStrings.get(R.string.opt_title, language)};
-            case OPTIMIZE: return new String[] {AppStrings.get(R.string.settings_clear_cache, language),
+            case OPTIMIZE: return new String[] {AppStrings.get(R.string.opt_quick, language),
+                    AppStrings.get(R.string.settings_clear_cache, language),
                     AppStrings.get(R.string.opt_kill, language), AppStrings.get(R.string.opt_apps, language),
                     AppStrings.get(R.string.opt_scan, language), AppStrings.get(R.string.opt_quiet, language),
                     AppStrings.get(R.string.opt_size, language), AppStrings.get(R.string.opt_services, language),
@@ -153,10 +154,7 @@ final class SettingsContent {
                         : AppStrings.get(R.string.settings_help_button_editor, language);
                 break;
             case SYSTEM: return focus == 4 ? AppStrings.get(R.string.opt_intro, language) : null;
-            case OPTIMIZE: return AppStrings.get(focus == 0 ? R.string.opt_clean_help : focus == 1 ?
-                    R.string.opt_kill_help : focus == 2 ? R.string.opt_apps_help : focus == 3 ? R.string.opt_scan_help :
-                    focus == 4 ? R.string.opt_quiet_help : focus == 5 ? R.string.opt_size_help :
-                    focus == 6 ? R.string.opt_services_help : focus == 7 ? R.string.opt_undo_help : R.string.perf_help, language);
+            case OPTIMIZE: return optimizerHelp(focus, language);
             case RESET:
                 info = AppStrings.get(R.string.settings_help_reset, language);
                 break;
@@ -166,6 +164,14 @@ final class SettingsContent {
                 break;
         }
         return info;
+    }
+
+    private static final int[] OPT_HELP = {R.string.opt_quick_help, R.string.opt_clean_help,
+            R.string.opt_kill_help, R.string.opt_apps_help, R.string.opt_scan_help, R.string.opt_quiet_help,
+            R.string.opt_size_help, R.string.opt_services_help, R.string.opt_undo_help, R.string.perf_help};
+
+    private static String optimizerHelp(int row, AppLanguage language) {
+        return row < 0 || row >= OPT_HELP.length ? null : AppStrings.get(OPT_HELP[row], language);
     }
 
     static String weatherDescription(boolean top, boolean bottom, AppLanguage language) {

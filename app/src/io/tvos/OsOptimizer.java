@@ -24,6 +24,8 @@ import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
 
 final class OsOptimizer {
+    private static final int QUICK = 0, CLEAN = 1, KILL = 2, APPS = 3, SCAN = 4,
+            QUIET = 5, LIMIT = 6, SERVICES = 7, RESTORE = 8, FRAMES = 9;
     static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private final Activity host;
     private final DeviceTuning tuning;
@@ -33,7 +35,7 @@ final class OsOptimizer {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int user = Process.myUid() / 100000;
     private int busy = -1;
-    private String used = "—", cache = "—", ram = "—", status = "";
+    private String used = "—", cache = "—", ram = "—", zram = "—", status = "";
     private int cacheTitle = R.string.opt_cache;
     private float fraction;
 
@@ -57,17 +59,19 @@ final class OsOptimizer {
         canvas.scale(scale, scale);
         int ink = light ? 0xff253942 : 0xfff6f7fa;
         int muted = light ? 0xff49636f : 0xffaebdc8;
-        line(canvas, text(R.string.opt_storage), 279, 30, muted);
-        line(canvas, used, 346, 52, ink);
+        line(canvas, text(R.string.opt_storage), 224, 30, muted);
+        line(canvas, used, 284, 48, ink);
         paint.setColor(light ? 0x28405260 : 0x38ffffff);
-        canvas.drawRoundRect(241, 378, 803, 396, 9, 9, paint);
+        canvas.drawRoundRect(241, 311, 803, 329, 9, 9, paint);
         paint.setColor(light ? 0xff0075b8 : 0xff55bdff);
-        canvas.drawRoundRect(241, 378, 241 + 562 * fraction, 396, 9, 9, paint);
-        line(canvas, text(cacheTitle), 475, 30, muted);
-        line(canvas, cache, 543, 54, ink);
-        line(canvas, text(R.string.opt_ram), 620, 30, muted);
-        line(canvas, ram, 680, 44, ink);
-        line(canvas, busy < 0 ? status : text(busy == 3 ? R.string.opt_busy : R.string.opt_working), 766, 27, muted);
+        canvas.drawRoundRect(241, 311, 241 + 562 * fraction, 329, 9, 9, paint);
+        line(canvas, text(cacheTitle), 393, 30, muted);
+        line(canvas, cache, 449, 46, ink);
+        line(canvas, text(R.string.opt_ram), 517, 30, muted);
+        line(canvas, ram, 570, 42, ink);
+        line(canvas, text(R.string.opt_zram), 640, 30, muted);
+        line(canvas, zram, 696, 42, ink);
+        line(canvas, busy < 0 ? status : text(busy == SCAN ? R.string.opt_busy : R.string.opt_working), 787, 27, muted);
         canvas.restore();
     }
 
@@ -97,14 +101,14 @@ final class OsOptimizer {
             } catch (Exception failed) {
                 host.runOnUiThread(() -> {
                     busy = -1;
-                    status = text(row == 3 ? R.string.opt_error : R.string.opt_adb);
+                    status = text(row == SCAN ? R.string.opt_error : R.string.opt_adb);
                     redraw.run();
                 });
             }
         });
     }
 
-    void refresh() { submit(3, () -> { tuning.retry(); return measure(""); }); }
+    void refresh() { submit(SCAN, () -> { tuning.retry(); return measure(""); }); }
 
     private StatFs storage() { return new StatFs(app.getDataDir().getPath()); }
 
@@ -132,6 +136,7 @@ final class OsOptimizer {
                 if (item.uid != Process.myUid()) other = true;
             } catch (Exception unavailable) { /* Missing usage access or unsupported storage stats. */ }
         }
+        String physical = zramUsage();
         String diskText = size(occupied) + " / " + size(total);
         String cacheText = measured == 0 ? "—" : size(bytes);
         String memory = size(info.availMem) + " / " + size(info.totalMem);
@@ -143,14 +148,20 @@ final class OsOptimizer {
             cache = cacheText;
             cacheTitle = title;
             ram = memory;
+            zram = physical;
             status = tuning.failed() && message.isEmpty() ? text(R.string.opt_check) : note;
         };
     }
 
     void activate(int row) {
         if (busy >= 0 || !active()) return;
-        if (row >= 4) { advanced(row); return; }
-        if (row == 3) {
+        if (row == QUICK) {
+            confirm(text(R.string.opt_quick), text(R.string.opt_quick_help),
+                    () -> submit(QUICK, this::quick));
+            return;
+        }
+        if (row >= QUIET) { advanced(row); return; }
+        if (row == SCAN) {
             if (cacheTitle == R.string.opt_local) {
                 new AlertDialog.Builder(host).setTitle(text(R.string.opt_scan))
                         .setMessage(text(R.string.opt_limited))
@@ -166,8 +177,8 @@ final class OsOptimizer {
             } else refresh();
             return;
         }
-        if (row == 2) { submit(2, this::chooseApp); return; }
-        boolean clean = row == 0;
+        if (row == APPS) { submit(APPS, this::chooseApp); return; }
+        boolean clean = row == CLEAN;
         confirm(text(clean ? R.string.settings_clear_cache : R.string.opt_kill),
                 text(clean ? R.string.opt_clean_help : R.string.opt_kill_help),
                 () -> submit(row, () -> maintain(clean)));
@@ -178,9 +189,9 @@ final class OsOptimizer {
     }
 
     String value(int row) {
-        if (row == 8) return text(diagnostics() ? R.string.opt_on : R.string.opt_off);
-        if (row == 4) return text(tuning.quiet() ? R.string.opt_on : R.string.opt_off);
-        if (row == 5) return limitLabel(tuning.limit());
+        if (row == FRAMES) return text(diagnostics() ? R.string.opt_on : R.string.opt_off);
+        if (row == QUIET) return text(tuning.quiet() ? R.string.opt_on : R.string.opt_off);
+        if (row == LIMIT) return limitLabel(tuning.limit());
         return "";
     }
 
@@ -190,7 +201,7 @@ final class OsOptimizer {
     }
 
     private void advanced(int row) {
-        if (row == 8) {
+        if (row == FRAMES) {
             boolean enabled = diagnostics();
             new AlertDialog.Builder(host).setTitle(text(R.string.perf_title))
                     .setMessage((enabled ? HomePerformance.report() + "\n\n" : "") + text(R.string.perf_help))
@@ -202,20 +213,20 @@ final class OsOptimizer {
                     }).show();
             return;
         }
-        if (row == 4) {
+        if (row == QUIET) {
             int choice = tuning.quiet() ? 0 : 1;
             confirm(text(R.string.opt_quiet), text(choice == 0 ? R.string.opt_disable : R.string.opt_quiet_help),
                     () -> applyLogs(true, choice));
-        } else if (row == 5) {
+        } else if (row == LIMIT) {
             String[] labels = new String[DeviceTuning.LIMITS.length];
             for (int i = 0; i < labels.length; i++)
                 labels[i] = (i == tuning.limit() ? "✓  " : "") + limitLabel(i);
             new AlertDialog.Builder(host).setTitle(text(R.string.opt_size))
                     .setItems(labels, (d,i) -> applyLogs(false, i))
                     .setNegativeButton(text(R.string.settings_cancel), null).show();
-        } else if (row == 6) submit(6, this::services);
-        else if (row == 7) confirm(text(R.string.opt_undo), text(R.string.opt_undo_help),
-                () -> submit(7, () -> {
+        } else if (row == SERVICES) submit(SERVICES, this::services);
+        else if (row == RESTORE) confirm(text(R.string.opt_undo), text(R.string.opt_undo_help),
+                () -> submit(RESTORE, () -> {
                     try (Adb adb = connect()) { return outcome(tuning.restore(adb)); }
                 }));
     }
@@ -225,7 +236,7 @@ final class OsOptimizer {
     }
 
     private void applyLogs(boolean tags, int choice) {
-        submit(tags ? 4 : 5, () -> {
+        submit(tags ? QUIET : LIMIT, () -> {
             try (Adb adb = connect()) {
                 tuning.logs(adb, tags, choice);
                 return outcome(true);
@@ -252,7 +263,7 @@ final class OsOptimizer {
                         DeviceTuning.Service s = items.get(i);
                         int mode = states.get(i);
                         confirm(text(mode <= 1 ? R.string.opt_disable : R.string.opt_enable) + " · " + labels.get(i).split("  ·  ")[0],
-                                s.pkg + "\n\n" + text(s.help), () -> submit(6, () -> {
+                                s.pkg + "\n\n" + text(s.help), () -> submit(SERVICES, () -> {
                                     try (Adb adb = connect()) {
                                         try { tuning.change(adb, s, mode, false); }
                                         catch (java.io.IOException refused) {
@@ -274,7 +285,30 @@ final class OsOptimizer {
                 .setPositiveButton(android.R.string.ok, (d, i) -> yes.run()).show();
     }
 
-    private Adb connect() throws java.io.IOException { return Adb.connect(app, 10000, () -> {}); }
+    private Adb connect() throws java.io.IOException {
+        return Adb.connect(app, 10000, () -> {});
+    }
+
+    private String zramUsage() {
+        // Avoid unsolicited authorization dialogs on devices without paired ADB.
+        try (Adb adb = Adb.connect(app, -1, null)) {
+            long bytes = QuickMaintenance.physical(adb.shell("dumpsys meminfo | grep 'ZRAM:'"));
+            return bytes < 0 ? "—" : size(bytes);
+        } catch (Exception unavailable) { return "—"; }
+    }
+
+    private Runnable quick() {
+        StatFs disk = storage();
+        long before = disk.getAvailableBytes();
+        int result;
+        try (Adb adb = connect()) {
+            result = QuickMaintenance.run(adb::shell, disk.getTotalBytes());
+        } catch (Exception unavailable) { result = 0; }
+        String message = result == (QuickMaintenance.CACHE | QuickMaintenance.PROCESSES) ? delta(before)
+                : text(result == QuickMaintenance.CACHE ? R.string.opt_cache_only :
+                        result == QuickMaintenance.PROCESSES ? R.string.opt_ram_only : R.string.opt_adb);
+        return measure(message);
+    }
 
     private Runnable maintain(boolean clean) {
         StatFs disk = storage();
@@ -289,7 +323,7 @@ final class OsOptimizer {
             return () -> {
                 status = text(R.string.opt_adb);
                 confirm(text(R.string.settings_clear_cache), text(R.string.opt_local_clean),
-                        () -> submit(0, () -> {
+                        () -> submit(CLEAN, () -> {
                             long localBefore = storage().getAvailableBytes();
                             boolean ok = SettingsDeviceDialogs.deleteCacheContents(app.getCacheDir());
                             return measure(ok ? delta(localBefore) : text(R.string.settings_some_cache_could_not_be_cleared));
@@ -339,7 +373,7 @@ final class OsOptimizer {
             if (!active()) return;
             if (names.length == 0) { status = text(R.string.opt_empty); return; }
             new AlertDialog.Builder(host).setTitle(text(R.string.opt_apps))
-                    .setItems(names, (d,i) -> submit(2, () -> background(apps.get(i), names[i], null)))
+                    .setItems(names, (d,i) -> submit(APPS, () -> background(apps.get(i), names[i], null)))
                     .setNegativeButton(text(R.string.settings_cancel), null).show();
         };
     }
@@ -356,7 +390,7 @@ final class OsOptimizer {
             if (expected == null) {
                 int action = mode.equals("allow") ? R.string.opt_restrict : R.string.opt_restore;
                 return () -> confirm(text(action), name + "\n\n" + text(R.string.opt_apps_help),
-                        () -> submit(2, () -> background(selected, name, mode)));
+                        () -> submit(APPS, () -> background(selected, name, mode)));
             }
             if (!mode.equals(expected)) return unknown();
             String next = mode.equals("allow") ? "ignore" : "allow";

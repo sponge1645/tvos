@@ -107,6 +107,12 @@ final class DeviceTuning {
 
     enum Service {
         YA_HOME(YaHome.STOCK, R.string.ya_home, R.string.ya_home_help),
+        YA_ALICE("com.yandex.tv.alice", R.string.ya_alice, R.string.ya_alice_help),
+        YA_LIVE("com.yandex.tv.live", R.string.ya_live, R.string.ya_live_help),
+        YA_DAYDREAM("com.yandex.tv.daydream", R.string.ya_daydream, R.string.ya_daydream_help),
+        YA_WEBPLAYER("com.yandex.tv.webplayer", R.string.ya_webplayer, R.string.ya_webplayer_help),
+        YA_YTPLAYER("com.yandex.tv.ytplayer", R.string.ya_ytplayer, R.string.ya_ytplayer_help),
+        YA_VIDEOPLAYER("com.yandex.tv.videoplayer", R.string.ya_videoplayer, R.string.ya_videoplayer_help),
         YA_AD("com.yandex.android.advid", R.string.ya_ad, R.string.ya_ad_help),
         YA_REPORT("com.yandex.tv.bugreportsender", R.string.ya_reports, R.string.opt_telemetry),
         YA_PROMO("com.yandex.prebuiltstub", R.string.ya_stub, R.string.ya_stub_help),

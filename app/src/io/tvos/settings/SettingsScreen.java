@@ -26,7 +26,7 @@ public final class SettingsScreen {
             case HOME_SCREEN: case WEATHER: case ACCESSIBILITY: return 3;
             case TOP_PANEL: return 4;
             case SYSTEM: return 5;
-            case OPTIMIZE: return 9;
+            case OPTIMIZE: return 10;
             case SCREENSAVER: return 6;
             case APPS_DOWNLOADS: return 9;
             case GENERAL: return 7;
@@ -73,7 +73,7 @@ public final class SettingsScreen {
             case SCREENSAVER: return row == 0 || row == 1;
             case LANGUAGE: case ACCESSIBILITY: case DATE_TIME:
             case HOME_VIEW: case HOME_CARD_STYLE: case MOVIE_SERVICE: case APPS_DOWNLOADS: case RESET: case UPDATES: case ABOUT: return false;
-            case OPTIMIZE: return row == 2 || row == 5 || row == 6;
+            case OPTIMIZE: return row == 3 || row == 6 || row == 7;
             case SYSTEM: return row != 3;
             case CITY: return row == 1 && !automaticRegion;
             default: return true;
