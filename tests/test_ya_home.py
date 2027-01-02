@@ -22,11 +22,11 @@ class YaTest implements YaHome.Shell {
     public static void main(String[] args)throws Exception {
         YaTest tv=new YaTest();
         assert YaHome.discover(tv,"io.tvos").equals(YaHome.STOCK+"/.NewHome");
-        assert YaHome.disable(tv,"io.tvos")&&tv.disabled;
+        assert YaHome.disable(tv,"io.tvos","disable-user")&&tv.disabled;
         assert YaHome.restore(tv,YaHome.STOCK+"/.OldHome")&&!tv.disabled;
-        assert !YaHome.disable(tv,"io.tvos")&&!tv.disabled;
+        assert !YaHome.disable(tv,"io.tvos","disable-user")&&!tv.disabled;
         tv.home="io.tvos/.HomeActivity";tv.lose=true;
-        assert !YaHome.disable(tv,"io.tvos")&&!tv.disabled;
+        assert !YaHome.disable(tv,"io.tvos","disable-user")&&!tv.disabled;
         assert YaHome.component("com.yandex.tv.home.fake/.Home", YaHome.STOCK).isEmpty();
     }
 }

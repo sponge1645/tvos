@@ -27,12 +27,13 @@ final class YaHome {
         return "";
     }
 
-    static boolean disable(Shell shell, String launcher) throws IOException {
+    static boolean disable(Shell shell, String launcher, String operation) throws IOException {
+        if (!"disable-user".equals(operation) && !"disable".equals(operation)) return false;
         if (!resolves(shell, launcher)) return false;
         boolean verified = false;
         try {
-            String result = shell.run("pm disable-user --user 0 " + STOCK);
-            verified = result.contains("disabled-user") && resolves(shell, launcher);
+            String result = shell.run("pm " + operation + " --user 0 " + STOCK);
+            verified = result.contains("disabled") && resolves(shell, launcher);
             return verified;
         } finally {
             if (!verified) shell.run("pm enable --user 0 " + STOCK);

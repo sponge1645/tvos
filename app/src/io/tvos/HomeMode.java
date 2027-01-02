@@ -185,7 +185,7 @@ final class HomeMode {
             // back. The TV's first setup usually saved the network: then stop here, before anything changes.
             Set<String> owners = wifiOwners(adb);
             boolean setupHome = setupIsHome(adb);
-            if ((setupHome && owners.contains(GOOGLE_SETUP)) || owners.contains(packageOf(home))) {
+            if ((setupHome && owners.contains(GOOGLE_SETUP)) || (!YaHome.STOCK.equals(packageOf(home)) && owners.contains(packageOf(home)))) {
                 throw new ResourceFailure(R.string.runtime_the_tv_s_first_setup_saved_the_wi_fi_and_turning_it_off_would_era);
             }
             if (metrics(latest, ORIGINAL) == null && !home.isEmpty()) {
@@ -213,20 +213,9 @@ final class HomeMode {
                 done++;
                 busy(c, AppStrings.get(R.string.runtime_turning_off_apps) + done + "/" + targets.size() + ")…");
                 if (PROTECTED.contains(pkg) || !present.contains(pkg) || owners.contains(pkg)) continue;
-                if (YaHome.STOCK.equals(pkg) && !pkg.equals(packageOf(home))) continue;
-                boolean turnedOff;
-                if (YaHome.STOCK.equals(pkg)) {
-                    if (!YaHome.disable(adb::shell, PKG)) {
-                        YaHome.restore(adb::shell, home);
-                        restoreScreensaver(adb, latest);
-                        JSONObject rollback = state(c);
-                        rollback.put("mode", ORIGINAL).put("homeReverted", true);
-                        save(c, rollback);
-                        throw new ResourceFailure(R.string.ya_home_error);
-                    }
-                    turnedOff = true;
-                } else turnedOff = adb.shell("pm disable-user --user 0 " + pkg).contains("disabled-user");
-                if (turnedOff) {
+                if (YaHome.STOCK.equals(pkg)) continue; // Opt-in only, through System services.
+                String out = adb.shell("pm disable-user --user 0 " + pkg);
+                if (out.contains("disabled-user")) {
                     disabled.add(pkg);
                     JSONObject now = state(c);
                     now.put("disabled", new JSONArray(sorted(disabled)));
@@ -301,7 +290,9 @@ final class HomeMode {
 
     /** The recorded home screen; without one, Google TV's; without that, the system picks (we leave the role). */
     private static boolean restoreHome(Adb adb, String home) throws IOException {
-        if (YaHome.STOCK.equals(packageOf(home))) return YaHome.restore(adb::shell, home);
+        if (YaHome.STOCK.equals(packageOf(home)) ||
+                (home.isEmpty() && adb.shell("pm path " + YaHome.STOCK).contains("package:")))
+            return YaHome.restore(adb::shell, home);
         if (home.isEmpty() && adb.shell("pm path " + packageOf(GOOGLE_HOME)).contains("package:")) home = GOOGLE_HOME;
         if (!home.isEmpty()) {
             adb.shell("pm enable " + packageOf(home));
@@ -375,22 +366,7 @@ final class HomeMode {
                 Set<String> disabled = new HashSet<>(stringList(s, "disabled"));
                 for (String pkg : sorted(wanted)) {
                     if (PROTECTED.contains(pkg) || !present.contains(pkg) || owners.contains(pkg)) continue;
-                    if (YaHome.STOCK.equals(pkg)) {
-                        if (reverted || !pkg.equals(packageOf(home))) continue;
-                        if (!YaHome.resolves(adb::shell, PKG)) {
-                            adb.shell("cmd package set-home-activity " + HOME_ACTIVITY);
-                            if (!YaHome.resolves(adb::shell, PKG)) {
-                                YaHome.restore(adb::shell, home);
-                                throw new ResourceFailure(R.string.ya_home_error);
-                            }
-                        }
-                        if (!disabledNow.contains(pkg)) {
-                            if (!YaHome.disable(adb::shell, PKG)) throw new ResourceFailure(R.string.ya_home_error);
-                            fixed.add(pkg);
-                        }
-                        disabled.add(pkg);
-                        continue;
-                    }
+                    if (YaHome.STOCK.equals(pkg)) continue; // Respect a manual re-enable.
                     if (disabledNow.contains(pkg)) {
                         disabled.add(pkg);
                         continue;

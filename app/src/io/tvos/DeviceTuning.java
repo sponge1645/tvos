@@ -106,6 +106,7 @@ final class DeviceTuning {
     }
 
     enum Service {
+        YA_HOME(YaHome.STOCK, R.string.ya_home, R.string.ya_home_help),
         YA_AD("com.yandex.android.advid", R.string.ya_ad, R.string.ya_ad_help),
         YA_REPORT("com.yandex.tv.bugreportsender", R.string.ya_reports, R.string.opt_telemetry),
         YA_PROMO("com.yandex.prebuiltstub", R.string.ya_stub, R.string.ya_stub_help),
@@ -145,6 +146,10 @@ final class DeviceTuning {
         int next = restore || (expected <= 1) != (original <= 1) ? original : expected <= 1 ? 3 : 1;
         if (next != expected) {
             if (next >= 2) {
+                if (s == Service.YA_HOME) {
+                    require(Process.myUid()/100000 == 0 && HomeDefault.selected(app)
+                            && YaHome.resolves(adb::shell, app.getPackageName()));
+                }
                 if (s.name().startsWith("YA_")) {
                     require(!HomeMode.wifiOwners(adb).contains(s.pkg));
                     String[] shared;
@@ -152,7 +157,7 @@ final class DeviceTuning {
                         shared = pm.getPackagesForUid(pm.getApplicationInfo(
                                 s.pkg, PackageManager.MATCH_DISABLED_COMPONENTS).uid);
                     } catch (PackageManager.NameNotFoundException missing) { throw new IOException(missing); }
-                    require(shared != null && shared.length == 1);
+                    if (s != Service.YA_HOME) require(shared != null && shared.length == 1);
                 }
                 ResolveInfo home = pm.resolveActivity(new Intent(Intent.ACTION_MAIN)
                         .addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
@@ -160,7 +165,11 @@ final class DeviceTuning {
             }
             require(prefs.edit().putInt(s.pkg, original).commit());
             String[] ops = {"default-state", "enable", "disable", "disable-user"};
-            adb.shell("pm " + ops[next] + " --user " + Process.myUid()/100000 + " " + s.pkg);
+            if (s == Service.YA_HOME && next >= 2) {
+                require(YaHome.disable(adb::shell, app.getPackageName(), ops[next]));
+            } else {
+                adb.shell("pm " + ops[next] + " --user " + Process.myUid()/100000 + " " + s.pkg);
+            }
             require(state(s) == next);
         }
         if (next == original) require(prefs.edit().remove(s.pkg).commit());

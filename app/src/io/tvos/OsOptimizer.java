@@ -251,10 +251,15 @@ final class OsOptimizer {
                     .setItems(labels.toArray(new String[0]), (d,i) -> {
                         DeviceTuning.Service s = items.get(i);
                         int mode = states.get(i);
-                        confirm(text(mode <= 1 ? R.string.opt_disable : R.string.opt_enable),
+                        confirm(text(mode <= 1 ? R.string.opt_disable : R.string.opt_enable) + " · " + labels.get(i).split("  ·  ")[0],
                                 s.pkg + "\n\n" + text(s.help), () -> submit(6, () -> {
                                     try (Adb adb = connect()) {
-                                        tuning.change(adb, s, mode, false);
+                                        try { tuning.change(adb, s, mode, false); }
+                                        catch (java.io.IOException refused) {
+                                            if (s == DeviceTuning.Service.YA_HOME)
+                                                return () -> status = text(R.string.ya_home_error);
+                                            return outcome(false);
+                                        }
                                         return outcome(true);
                                     }
                                 }));

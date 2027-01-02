@@ -66,4 +66,6 @@
     <string name="ya_browser">Yandex Browser</string>
     <string name="ya_browser_help">Web links may stop opening without another browser.</string>
     <string name="ya_home_error">YaOS did not confirm the Home switch. Check the Home button and the selected launcher.</string>
+    <string name="ya_home">Yandex Home</string>
+    <string name="ya_home_help">Only available to disable when tvOS is the default Home. Yandex widgets and recommendations will be unavailable. Enabling does not select a launcher.</string>
 </resources>
