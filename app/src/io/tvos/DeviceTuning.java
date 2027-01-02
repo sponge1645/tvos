@@ -106,6 +106,11 @@ final class DeviceTuning {
     }
 
     enum Service {
+        YA_AD("com.yandex.android.advid", R.string.ya_ad, R.string.ya_ad_help),
+        YA_REPORT("com.yandex.tv.bugreportsender", R.string.ya_reports, R.string.opt_telemetry),
+        YA_PROMO("com.yandex.prebuiltstub", R.string.ya_stub, R.string.ya_stub_help),
+        YA_MUSIC("com.yandex.tv.music", R.string.ya_music, R.string.ya_music_help),
+        YA_BROWSER("com.yandex.browser.tv", R.string.ya_browser, R.string.ya_browser_help),
         ANALYTICS("com.miui.tv.analytics", R.string.opt_analytics, R.string.opt_telemetry),
         STATS("com.xiaomi.statistic", R.string.opt_stats, R.string.opt_telemetry),
         REPORTS("com.google.android.tv.bugreportsender", R.string.opt_reports, R.string.opt_telemetry),
@@ -140,6 +145,15 @@ final class DeviceTuning {
         int next = restore || (expected <= 1) != (original <= 1) ? original : expected <= 1 ? 3 : 1;
         if (next != expected) {
             if (next >= 2) {
+                if (s.name().startsWith("YA_")) {
+                    require(!HomeMode.wifiOwners(adb).contains(s.pkg));
+                    String[] shared;
+                    try {
+                        shared = pm.getPackagesForUid(pm.getApplicationInfo(
+                                s.pkg, PackageManager.MATCH_DISABLED_COMPONENTS).uid);
+                    } catch (PackageManager.NameNotFoundException missing) { throw new IOException(missing); }
+                    require(shared != null && shared.length == 1);
+                }
                 ResolveInfo home = pm.resolveActivity(new Intent(Intent.ACTION_MAIN)
                         .addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
                 require(home != null && home.activityInfo != null && !s.pkg.equals(home.activityInfo.packageName));

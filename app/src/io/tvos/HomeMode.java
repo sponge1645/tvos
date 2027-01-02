@@ -76,6 +76,9 @@ final class HomeMode {
 
     /** Never turned off, not even by mistake (picture, sound, inputs, remote, store). Checked before every disable. */
     private static final Set<String> PROTECTED = new HashSet<>(Arrays.asList(
+        "com.yandex.tv.services.platform", "com.yandex.tv.services", "com.yandex.tv.settings",
+        "ru.yandex.androidkeyboard.tv", "com.yandex.launcher.updaterapp", "com.yandex.tv.setupwizard",
+        "com.yandex.io.sdk", "com.yandex.tv.alice", "com.yandex.tv.input.efir", "com.mediatek.tvinput",
         "com.tcl.ttvs", "com.tvos", "com.tcl.systemserver", "com.tcl.systemui.plugin", "com.tcl.tv", "com.tcl.tvinput",
         "com.tcl.hearaid", "com.dolby.android.audio.service", "com.tcl.globalkeyoverlay", "com.tcl.autopair",
         "com.tcl.UpdatePeripheral", "com.tcl.dashboard", "com.tcl.suspension", "com.tcl.providers.config",
@@ -168,6 +171,8 @@ final class HomeMode {
             if (home.isEmpty() || home.startsWith(PKG + "/")) {
                 String found = currentHome(adb);
                 home = found != null ? realHome(found) : "";
+                if (home.isEmpty() && adb.shell("pm path " + YaHome.STOCK).contains("package:"))
+                    home = YaHome.discover(adb::shell, PKG);
             }
             String dream = originalDream(s);
             if (dream.isEmpty()) dream = defaultDream(adb);
@@ -192,6 +197,10 @@ final class HomeMode {
             Watchdog.clear(c);
             check(adb.shell("cmd package set-home-activity " + HOME_ACTIVITY), "Success",
                     R.string.runtime_android_didn_t_accept_the_new_home_screen);
+            if (YaHome.STOCK.equals(packageOf(home)) && !YaHome.resolves(adb::shell, PKG)) {
+                YaHome.restore(adb::shell, home);
+                throw new ResourceFailure(R.string.ya_home_error);
+            }
             adb.shell("settings put secure screensaver_components " + DREAM);
             JSONObject started = state(c);
             started.put("mode", FREE).put("homeReverted", false).put("setupHome", setupHome);
@@ -204,14 +213,26 @@ final class HomeMode {
                 done++;
                 busy(c, AppStrings.get(R.string.runtime_turning_off_apps) + done + "/" + targets.size() + ")…");
                 if (PROTECTED.contains(pkg) || !present.contains(pkg) || owners.contains(pkg)) continue;
-                String out = adb.shell("pm disable-user --user 0 " + pkg);
-                if (out.contains("disabled-user")) {
+                if (YaHome.STOCK.equals(pkg) && !pkg.equals(packageOf(home))) continue;
+                boolean turnedOff;
+                if (YaHome.STOCK.equals(pkg)) {
+                    if (!YaHome.disable(adb::shell, PKG)) {
+                        YaHome.restore(adb::shell, home);
+                        restoreScreensaver(adb, latest);
+                        JSONObject rollback = state(c);
+                        rollback.put("mode", ORIGINAL).put("homeReverted", true);
+                        save(c, rollback);
+                        throw new ResourceFailure(R.string.ya_home_error);
+                    }
+                    turnedOff = true;
+                } else turnedOff = adb.shell("pm disable-user --user 0 " + pkg).contains("disabled-user");
+                if (turnedOff) {
                     disabled.add(pkg);
                     JSONObject now = state(c);
                     now.put("disabled", new JSONArray(sorted(disabled)));
                     save(c, now);
                 } else {
-                    AppLog.w("could not turn off " + pkg + ": " + out.trim());
+                    AppLog.w("could not turn off " + pkg);
                 }
             }
             s = state(c);
@@ -280,6 +301,7 @@ final class HomeMode {
 
     /** The recorded home screen; without one, Google TV's; without that, the system picks (we leave the role). */
     private static boolean restoreHome(Adb adb, String home) throws IOException {
+        if (YaHome.STOCK.equals(packageOf(home))) return YaHome.restore(adb::shell, home);
         if (home.isEmpty() && adb.shell("pm path " + packageOf(GOOGLE_HOME)).contains("package:")) home = GOOGLE_HOME;
         if (!home.isEmpty()) {
             adb.shell("pm enable " + packageOf(home));
@@ -353,6 +375,22 @@ final class HomeMode {
                 Set<String> disabled = new HashSet<>(stringList(s, "disabled"));
                 for (String pkg : sorted(wanted)) {
                     if (PROTECTED.contains(pkg) || !present.contains(pkg) || owners.contains(pkg)) continue;
+                    if (YaHome.STOCK.equals(pkg)) {
+                        if (reverted || !pkg.equals(packageOf(home))) continue;
+                        if (!YaHome.resolves(adb::shell, PKG)) {
+                            adb.shell("cmd package set-home-activity " + HOME_ACTIVITY);
+                            if (!YaHome.resolves(adb::shell, PKG)) {
+                                YaHome.restore(adb::shell, home);
+                                throw new ResourceFailure(R.string.ya_home_error);
+                            }
+                        }
+                        if (!disabledNow.contains(pkg)) {
+                            if (!YaHome.disable(adb::shell, PKG)) throw new ResourceFailure(R.string.ya_home_error);
+                            fixed.add(pkg);
+                        }
+                        disabled.add(pkg);
+                        continue;
+                    }
                     if (disabledNow.contains(pkg)) {
                         disabled.add(pkg);
                         continue;
@@ -406,6 +444,9 @@ final class HomeMode {
 
     /** The home screen in use now ("package/activity"): the HOME role holder, among the TV's home screens. */
     private static String currentHome(Adb adb) throws IOException {
+        String resolved = YaHome.component(adb.shell("cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN"
+                + " -c android.intent.category.HOME"), YaHome.STOCK);
+        if (!resolved.isEmpty()) return resolved;
         String holder = homeHolder(adb);
         if (holder.isEmpty() || holder.contains(PKG)) return null;
         String list = adb.shell("cmd package query-activities --brief --user 0 -a android.intent.action.MAIN"
@@ -438,7 +479,7 @@ final class HomeMode {
     }
 
     /** Apps that saved a Wi-Fi network ("cname" in the Wi-Fi service's list of saved networks). */
-    private static Set<String> wifiOwners(Adb adb) throws IOException {
+    static Set<String> wifiOwners(Adb adb) throws IOException {
         Set<String> owners = new HashSet<>();
         Matcher m = Pattern.compile("cname=([\\w.]+)").matcher(adb.shell("dumpsys wifi | grep -o 'cname=[^ ]*'"));
         while (m.find()) owners.add(m.group(1));

@@ -56,4 +56,14 @@
     <string name="perf_empty">No samples yet</string>
     <string name="perf_help">Enable, browse Home and return here. Slow frames exceed one display refresh interval. Each visit to Home starts a new sample.</string>
     <string name="perf_summary">Frames %1$d\nSlow frames %2$d\nAverage %3$.1f ms\nLongest %4$.1f ms\nMissed samples %5$d</string>
+    <string name="ya_ad">Yandex advertising ID</string>
+    <string name="ya_ad_help">Apps may lose access to the advertising ID. This does not block ads.</string>
+    <string name="ya_reports">Yandex TV bug reports</string>
+    <string name="ya_stub">Yandex preinstallation helper</string>
+    <string name="ya_stub_help">Suggested apps may stop installing or opening from shortcuts.</string>
+    <string name="ya_music">Yandex Music</string>
+    <string name="ya_music_help">Music and its remote shortcuts may stop working.</string>
+    <string name="ya_browser">Yandex Browser</string>
+    <string name="ya_browser_help">Web links may stop opening without another browser.</string>
+    <string name="ya_home_error">YaOS did not confirm the Home switch. Check the Home button and the selected launcher.</string>
 </resources>
